@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Med Math"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#5b4bff">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medical Math Prep</title>
+  <meta name="description" content="HOSA Medical Math practice: topic drills, timed mock exams, and progress tracking built from Simmers DHO, Craig, and Rewald.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/home"><span class="brand-mark">Rx</span><span class="brand-text">Medical Math <b>Prep</b></span></a>
+    <nav class="nav" id="nav">
+      <a href="#/home" data-nav="home">Home</a>
+      <a href="#/practice" data-nav="practice">Practice</a>
+      <a href="#/exam" data-nav="exam">Mock Exam</a>
+      <a href="#/progress" data-nav="progress">Progress</a>
+    </nav>
+    <div class="top-right">
+      <span class="xp-chip" id="xpChip" title="Level and XP"></span>
+      <button class="icon-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle light or dark theme">◐</button>
+    </div>
+  </header>
+  <main id="app" class="app"></main>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="calc" class="calc hidden" aria-label="Calculator"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/data/abbreviations.js"></script>
+  <script src="js/topics/essentials.js"></script>
+  <script src="js/topics/measurement.js"></script>
+  <script src="js/topics/dosage.js"></script>
+  <script src="js/topics/solutions.js"></script>
+  <script src="js/topics/cases.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script></body>
+</html>

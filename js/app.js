@@ -61,8 +61,9 @@
     if (ex.da) blocks.push(`<div class="ex-col"><h4>Dimensional analysis</h4>${ex.da}</div>`);
     if (ex.rp && ex.rp.length) blocks.push(`<div class="ex-col"><h4>Ratio &amp; proportion</h4><ol class="rp">${ex.rp.map((l) => `<li>${l}</li>`).join('')}</ol></div>`);
     if (ex.steps && ex.steps.length) blocks.push(`<div class="ex-col"><h4>${blocks.length ? 'Steps' : 'Explanation'}</h4><ol class="rp">${ex.steps.map((l) => `<li>${l}</li>`).join('')}</ol></div>`);
-    return `<div class="explain"><div class="ex-grid">${blocks.join('')}</div>${ex.note ? `<p class="ex-note"><b>Note:</b> ${ex.note}</p>` : ''}<p class="ex-src">Based on: ${esc(q.source || '')}</p></div>`;
+    return `<div class="explain"><div class="ex-grid">${blocks.join('')}</div>${ex.note ? `<p class="ex-note"><b>Note:</b> ${ex.note}</p>` : ''}${q.calc ? calcKeys(q.calc) : ''}<p class="ex-src">Based on: ${esc(q.source || '')}</p></div>`;
   }
+  const calcKeys = (keys) => { const ks = String(keys).replace(/(\d),(\d{3})/g, '$1$2').split(/\s+/).filter(Boolean); if (ks[ks.length - 1] !== '=' && ks[ks.length - 1] !== '√') ks.push('='); return `<p class="ex-calc"><b>On the calculator:</b> ${ks.map((k) => `<kbd>${esc(k)}</kbd>`).join(' ')}</p>`; };
   const reasonChips = (missId, current) => `<div class="chip-row" data-miss="${missId}"><span class="chip-label">Why did you miss it?</span>${REASONS.map(([k, label]) => `<button class="chip ${current === k ? 'on' : ''}" data-act="reason" data-r="${k}" aria-pressed="${current === k}">${label}</button>`).join('')}</div>`;
 
   /* ---------------- shared bits ---------------- */
@@ -163,17 +164,17 @@
   }
   function topicRow(t) {
     const m = S.mastery(t.id); const acc = S.accuracy(t.id); const st = S.get().topics[t.id];
-    return `<li><button class="topic-row" data-act="topic" data-id="${t.id}">
+    return `<li class="topic-li"><button class="topic-row" data-act="topic" data-id="${t.id}">
       <span><span class="tr-name">${esc(t.name)}${t.practiceOnly ? '<i class="tag">practice only</i>' : ''}</span><span class="tr-src">${esc(t.sources)}</span></span>
       <span class="bar" title="Accuracy over your last 20 answers"><span style="width:${acc === null ? 0 : Math.round(acc * 100)}%"></span></span>
       <span class="tr-stat">${st ? `${Math.round((acc || 0) * 100)}% of last ${st.recent.length}<br><span class="status status-${m.tier}">${m.label}</span>` : 'Not started'}</span>
-    </button></li>`;
+    </button><a class="tr-lesson" href="#/learn/${t.id}" aria-label="Lesson for ${esc(t.name)}">Lesson</a></li>`;
   }
 
   /* ================================================================ PRACTICE: set builder */
   function renderBuilder() {
     setMode('play'); setNav('practice');
-    const st = Object.assign({ topics: [], count: 20, timed: false }, S.get().settings.lastBuild || {});
+    const st = Object.assign({ topics: [], count: 20, timed: false, answer: S.get().settings.answerStyle || 'mc', level: 0, steps: false }, S.get().settings.lastBuild || {});
     const cats = Object.entries(MM.CATEGORIES);
     $app.innerHTML = `
       <section class="page-head"><h1>Build a set</h1><p>Choose how many questions and which topics go in. Questions are spread across the topics you pick.</p></section>
@@ -186,6 +187,12 @@
           <label class="check"><input type="checkbox" id="bTimed" ${st.timed ? 'checked' : ''}><span>Time me at HOSA pace (1.8 min per question, <span id="bTimeOut">${Math.round(st.count * 1.8)}</span> min total)</span></label>
           <p class="section-note">When time runs out, the set ends and unanswered questions are not counted.</p>
         </fieldset>
+        <fieldset class="b-how"><legend>How to answer</legend>
+          <div class="b-opt"><span class="b-lab">Answers</span><div class="seg-row" id="bAnswer">${[['mc', 'Pick from 4 choices'], ['typed', 'Type the number']].map(([k, l]) => `<button type="button" class="seg-btn ${st.answer === k ? 'on' : ''}" data-act="bseg" data-v="${k}">${l}</button>`).join('')}</div></div>
+          <div class="b-opt"><span class="b-lab">Difficulty</span><div class="seg-row" id="bLevel">${[[0, 'Automatic'], [1, 'Easy'], [2, 'Medium'], [3, 'Hard']].map(([k, l]) => `<button type="button" class="seg-btn ${st.level === k ? 'on' : ''}" data-act="bseg" data-v="${k}">${l}</button>`).join('')}</div></div>
+          <label class="check"><input type="checkbox" id="bSteps" ${st.steps ? 'checked' : ''}><span>Step by step <small class="muted">Set up the units, calculate, then round, with a check after each step. Calculation questions only; these answers don't count toward readiness.</small></span></label>
+          <p class="section-note">Automatic difficulty starts each topic on Easy and moves up as your accuracy rises. Typed answers are checked with HOSA's rounding rules. Questions that aren't a number still use choices.</p>
+        </fieldset>
         <fieldset class="b-topics"><legend>Which topics?</legend>
           <div class="head-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="bpreset" data-p="exam">All exam topics</button><button type="button" class="btn btn-ghost btn-sm" data-act="bpreset" data-p="weak">My 4 weakest</button><button type="button" class="btn btn-ghost btn-sm" data-act="bpreset" data-p="none">Clear</button></div>
           ${cats.map(([key, c]) => `<div class="b-cat"><label class="check b-cat-h"><input type="checkbox" data-cat="${key}"><span><b>${c.name}</b> <span class="muted small">${c.weight}% of the test</span></span></label>
@@ -197,7 +204,8 @@
   }
   function builderState() {
     const topics = [...document.querySelectorAll('#builder input[name=t]:checked')].map((i) => i.value);
-    return { topics, count: Number($('#bCount').value), timed: $('#bTimed').checked };
+    const seg = (id) => { const b = document.querySelector(`#${id} .seg-btn.on`); return b ? b.dataset.v : null; };
+    return { topics, count: Number($('#bCount').value), timed: $('#bTimed').checked, answer: seg('bAnswer') || 'mc', level: Number(seg('bLevel') || 0), steps: $('#bSteps').checked };
   }
   function builderSync() {
     const st = builderState();
@@ -208,17 +216,21 @@
       const n = boxes.filter((i) => i.checked).length; cb.checked = n === boxes.length; cb.indeterminate = n > 0 && n < boxes.length;
     });
     $('#bStart').disabled = !st.topics.length;
-    $('#bSummary').textContent = st.topics.length ? `${st.count} questions from ${plural(st.topics.length, 'topic')}${st.timed ? `, ${Math.round(st.count * 1.8)} minutes` : ', untimed'}` : 'Pick at least one topic.';
+    $('#bSummary').textContent = st.topics.length ? `${st.count} questions from ${plural(st.topics.length, 'topic')}${st.timed ? `, ${Math.round(st.count * 1.8)} minutes` : ', untimed'}${st.steps ? ', step by step' : st.answer === 'typed' ? ', typed answers' : ''}${st.level ? `, ${MM.LEVELS[st.level]}` : ''}` : 'Pick at least one topic.';
   }
 
   /* ================================================================ PRACTICE: session
      A session is a list of slots. Each slot is a topic (optionally limited to some question types) or a
      miss from the Review list, plus a note on why it's in the set. */
   let sess = null; let sessTimer = null;
+  // o: { label, mode, topicIds, only, slots, count, timed, answer: 'mc'|'typed', steps, level (0 = automatic) }
+  // a slot can carry fade: 'worked' (read a full solution) | 'last' (do only the rounding) | 'last2' (calculate and round) | 'all' (every step)
   function startSession(o) {
     stopSessTimer();
     const count = o.slots ? o.slots.length : o.count || 10;
-    sess = { label: o.label, mode: o.mode || 'practice', topicIds: o.topicIds || [], only: o.only || null, slots: o.slots || null, count, i: 0, right: 0, log: [], missed: [], q: null, answered: false, caseObj: null, casePart: 0, again: o, endsAt: o.timed ? Date.now() + count * SECONDS_PER_Q * 1000 : null, timeUp: false };
+    sess = { label: o.label, mode: o.mode || 'practice', topicIds: o.topicIds || [], only: o.only || null, slots: o.slots || null, count, i: 0, right: 0, log: [], marks: [], missed: [], q: null, answered: false, caseObj: null, casePart: 0, again: o,
+      answer: o.answer || S.get().settings.answerStyle || 'mc', stepMode: !!o.steps, level: o.level || 0,
+      endsAt: o.timed ? Date.now() + count * SECONDS_PER_Q * 1000 : null, timeUp: false };
     if (sess.endsAt) sessTimer = setInterval(sessTick, 1000);
     nextQuestion();
   }
@@ -229,6 +241,7 @@
     const el = $('#sessClock'); if (el) el.textContent = mmss(left);
     if (left <= 0) { stopSessTimer(); sess.timeUp = true; if ($('.session .q-card')) renderSessionEnd(); }
   }
+  const typedOK = (q) => !!(q && q.num && q.num.typed);
   function questionForSlot(slot) {
     if (slot && slot.missId) {
       const m = S.miss(slot.missId);
@@ -240,32 +253,161 @@
       }
     }
     const tid = (slot && slot.topic) || MM.pick(sess.topicIds);
-    const q = MM.generate(tid, (slot && slot.only) || sess.only);
+    const level = sess.level || S.level(tid);
+    const wantSteps = sess.stepMode || (slot && slot.fade);
+    let q = null;
+    for (let i = 0; i < (wantSteps ? 14 : 1); i++) {
+      q = MM.generate(tid, (slot && slot.only) || sess.only, level);
+      if (!wantSteps || (typedOK(q) && (slot && slot.fade === 'worked' ? true : buildSteps(q).length >= 2))) break;
+    }
     if (slot && slot.why && !q.isCase) q.why = slot.why;
+    q.level = level;
     return q;
   }
   function nextQuestion() {
     if (sess.timeUp) return renderSessionEnd();
+    const slot = sess.slots ? sess.slots[sess.i] : null;
     if (sess.caseObj && sess.casePart < sess.caseObj.parts.length) {
       sess.q = sess.caseObj.parts[sess.casePart]; sess.q.topic = 'cases';
     } else {
       sess.caseObj = null;
       if (sess.i >= sess.count) return renderSessionEnd();
-      const q = questionForSlot(sess.slots ? sess.slots[sess.i] : null);
+      const q = questionForSlot(slot);
       if (q.isCase) { sess.caseObj = q; sess.casePart = 0; sess.q = q.parts[0]; sess.q.topic = 'cases'; sess.count = Math.max(sess.count, sess.i + q.parts.length); }
       else sess.q = q;
     }
-    Object.assign(sess, { answered: false, struck: new Set(), assisted: false, shown: !S.get().settings.hideChoices, startedQ: Date.now(), logIdx: null, missId: null, conf: null });
+    const q = sess.q; const set = S.get().settings;
+    const fade = slot && slot.fade && typedOK(q) ? slot.fade : null;
+    Object.assign(sess, { answered: false, struck: new Set(), assisted: !!fade, shown: !set.hideChoices, startedQ: Date.now(), logIdx: null, missId: null, conf: null, typed: null, est: null, steps: null, stepIdx: 0, stepNote: '', flip: null, fade });
+    if (fade === 'worked') sess.phase = 'worked';
+    else if ((sess.stepMode && typedOK(q)) || fade) {
+      sess.phase = 'steps'; sess.steps = buildSteps(q); sess.assisted = true;
+      sess.stepIdx = fade === 'last' ? sess.steps.length - 1 : fade === 'last2' ? Math.max(0, sess.steps.length - 2) : 0;
+      initFlip();
+    } else if (typedOK(q) && q.num.value > 0 && sess.mode !== 'review' && (set.estimate === 'all' || (set.estimate === 'some' && MM.rand() < 0.34))) sess.phase = 'estimate';
+    else sess.phase = 'answer';
     renderPracticeQ();
   }
   function choiceButtons(q, struck) {
     return q.choices.map((c, k) => `<div class="choice-wrap"><button class="choice ${struck.has(k) ? 'struck' : ''}" data-act="pick" data-k="${k}"><span class="letter">${LETTERS[k]}</span><span class="ctext">${esc(c)}</span></button><button class="strike" data-act="strike" data-k="${k}" title="Rule out ${LETTERS[k]} (or right-click the choice)" aria-label="Rule out choice ${LETTERS[k]}" aria-pressed="${struck.has(k)}">✕</button></div>`).join('');
   }
+  const typedBox = (id, label, unit) => `<div class="typed"><label for="${id}">${label}</label><div class="typed-row"><input id="${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-enter="${id}"><span class="typed-unit">${esc(unit || '')}</span><button class="btn btn-primary" data-act="check" data-for="${id}">Check</button></div></div>`;
+
+  /* ---------- estimate first ---------- */
+  function estimateBuckets(q) {
+    const v = q.num.value; const d = Math.floor(Math.log10(v)); const k = (sess.estK = sess.estK ?? MM.pick([-1, 0, 1, 2]));
+    const e = [d - k, d - k + 1, d - k + 2].map((p) => Math.pow(10, p));
+    const u = q.num.unit ? ' ' + q.num.unit : '';
+    return { right: k + 1, labels: [`Under ${MM.fmt(e[0])}${u}`, `${MM.fmt(e[0])} to ${MM.fmt(e[1])}${u}`, `${MM.fmt(e[1])} to ${MM.fmt(e[2])}${u}`, `Over ${MM.fmt(e[2])}${u}`] };
+  }
+  function pickEstimate(i) {
+    const b = estimateBuckets(sess.q); const ok = i === b.right;
+    S.recordEstimate(ok);
+    sess.est = ok ? '<p class="est-note ok">Good estimate. Now work it out.</p>' : `<p class="est-note no">The answer is ${b.labels[b.right].replace(/^Under/, 'under').replace(/^Over/, 'over')}, not ${b.labels[i].replace(/^Under/, 'under').replace(/^Over/, 'over')}. That is a ${Math.abs(i - b.right) === 1 ? '10' : Math.pow(10, Math.abs(i - b.right))}× difference: check which way the decimal moves.</p>`;
+    sess.phase = 'answer'; sess.estK = null; sess.startedQ = Date.now();
+    renderPracticeQ();
+  }
+
+  /* ---------- step by step: set up (units cancel), calculate, round ---------- */
+  const unitOf = (s) => { const u = String(s).replace(/<[^>]+>/g, '').replace(/^[\s\d.,/×−-]+/, '').trim(); return u.length > 3 ? u.replace(/s$/, '') : u; };
+  const flippable = (chain) => chain.factors.map((f, i) => i > 0 && Array.isArray(f) && unitOf(f[0]) && unitOf(f[1]));
+  function buildSteps(q) {
+    if (!typedOK(q)) return [];
+    const steps = [];
+    const chain = (q.explain && q.explain.daRaw || []).find((c) => flippable(c).some(Boolean));
+    if (chain) steps.push({ kind: 'setup', chain });
+    if (!q.num.noRound && Math.abs(q.num.raw - q.num.value) > 1e-9) steps.push({ kind: 'calc' });
+    steps.push({ kind: 'final' });
+    return steps;
+  }
+  function initFlip() {
+    const st = sess.steps && sess.steps.find((s) => s.kind === 'setup'); if (!st) return;
+    const can = flippable(st.chain); const idx = can.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
+    sess.flip = can.map((c) => c && MM.rand() < 0.5);
+    if (!sess.flip.some(Boolean)) sess.flip[MM.pick(idx)] = true;
+  }
+  function setupHTML(chain, flip, live) {
+    const parts = chain.factors.map((f, i) => (Array.isArray(f) ? (flip && flip[i] ? [f[1], f[0]] : f) : [f, null]));
+    // cross out units that appear on top and bottom
+    const top = parts.map((p) => unitOf(p[0])); const bot = parts.map((p) => (p[1] ? unitOf(p[1]) : ''));
+    const struckTop = top.map(() => false), struckBot = bot.map(() => false);
+    top.forEach((u, i) => { if (!u) return; const j = bot.findIndex((b, jj) => b === u && !struckBot[jj]); if (j >= 0) { struckTop[i] = true; struckBot[j] = true; } });
+    const left = top.filter((u, i) => u && !struckTop[i]); const leftBot = bot.filter((u, i) => u && !struckBot[i]);
+    const cell = (s, struck) => { const n = String(s).replace(/<[^>]+>/g, ''); const u = unitOf(n); const num = n.slice(0, n.length - (String(n).trim().length - String(n).trim().replace(/[^\s\d.,]*$/, '').length)); return struck && u ? `${esc(n.replace(new RegExp(u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?$'), ''))}<s>${esc(n.slice(n.lastIndexOf(u.slice(0, 2))))}</s>` : esc(n); };
+    const html = parts.map((p, i) => `<span class="uc-f">${p[1] !== null ? `<span class="frac"><span class="fn">${cell(p[0], struckTop[i])}</span><span class="fd">${cell(p[1], struckBot[i])}</span></span>` : `<span class="fw">${cell(p[0], struckTop[i])}</span>`}${live && flip && flippable(chain)[i] ? `<button class="uc-flip" data-act="flip" data-i="${i}" title="Flip this factor">Flip</button>` : ''}</span>`).join('<span class="op">×</span>');
+    return `<div class="uc">${html}</div><p class="uc-left">Units left: <b>${left.join(' · ') || 'none'}</b>${leftBot.length ? ` per <b>${leftBot.join(' · ')}</b>` : ''}</p>`;
+  }
+  function stepsHTML() {
+    const q = sess.q; const want = unitOf(q.num.unit || '');
+    const label = { setup: 'Set it up', calc: 'Calculate', final: q.num.noRound ? 'Answer' : 'Round' };
+    return `<ol class="steps">${sess.steps.map((st, i) => {
+      const cur = i === sess.stepIdx && !sess.answered; const done = i < sess.stepIdx || sess.answered;
+      let body = '';
+      if (st.kind === 'setup') body = done ? setupHTML(st.chain, null, false) : cur ? `<p class="muted small">Flip the conversion factors until every unit cancels except ${want ? `<b>${esc(want)}</b>` : 'the one asked for'}.</p>${setupHTML(st.chain, sess.flip, true)}<button class="btn btn-primary btn-sm" data-act="stepcheck">Check setup</button>` : '';
+      if (st.kind === 'calc') body = done ? `<p>Unrounded: <b>${MM.fmt(q.num.raw, 4)}</b></p>` : cur ? `${typedBox('stepIn', 'Work it out on the calculator. Type the answer before rounding.', q.num.unit)}${q.calc ? `<details class="hint"><summary>Show calculator keys</summary>${calcKeys(q.calc)}</details>` : ''}` : '';
+      if (st.kind === 'final') body = cur ? typedBox('typedIn', q.num.noRound ? 'Type your answer.' : MM.roundText(q.num.places, q.num.mode), q.num.unit) + (sess.steps.length === 1 && q.calc ? `<details class="hint"><summary>Show calculator keys</summary>${calcKeys(q.calc)}</details>` : '') : '';
+      return `<li class="step ${done ? 'done' : cur ? 'cur' : ''}"><div class="step-h"><span class="step-n">${i + 1}</span>${label[st.kind]}</div>${body}${cur && sess.stepNote ? `<p class="step-note">${sess.stepNote}</p>` : ''}</li>`;
+    }).join('')}</ol>`;
+  }
+  function stepCheck(val) {
+    const st = sess.steps[sess.stepIdx]; const q = sess.q;
+    if (st.kind === 'setup') {
+      const can = flippable(st.chain);
+      if (sess.flip.some((f, i) => can[i] && f)) { sess.stepNote = 'Not yet. A unit you need to get rid of has to be on the bottom of the next factor so it cancels.'; return renderStepsOnly(); }
+    } else if (st.kind === 'calc') {
+      const v = parseNum(val); if (v === null) { sess.stepNote = 'Type a number.'; return renderStepsOnly(); }
+      const raw = q.num.raw; const tol = Math.max(1e-6, Math.abs(raw) * 0.005);
+      if (Math.abs(v - raw) > tol && Math.abs(v - MM.roundTo(raw, q.num.places)) > 1e-9) {
+        sess.stepNote = Math.abs(v * 10 - raw) <= tol * 10 || Math.abs(v / 10 - raw) <= tol / 10 ? 'Off by a factor of 10. Check the decimal point.' : `Not quite. ${q.calc ? 'Open the calculator keys below if you are stuck.' : 'Check the setup from step 1.'}`;
+        return renderStepsOnly();
+      }
+    }
+    sess.stepNote = ''; sess.stepIdx++; renderStepsOnly();
+  }
+  function renderStepsOnly() { const box = $('#stepsBox'); if (box) { box.innerHTML = stepsHTML(); const inp = box.querySelector('input'); if (inp) inp.focus(); } }
+
+  /* ---------- typed answers ---------- */
+  function parseNum(s) {
+    const m = String(s).replace(/,/g, '').replace(/−/g, '-').trim().match(/^-?(\d+\.?\d*|\.\d+)/);
+    return m ? parseFloat(m[0]) : null;
+  }
+  function gradeTyped(q, input) {
+    const n = q.num; const v = parseNum(input); const raw = String(input).trim();
+    if (v === null) return { ok: false, empty: true };
+    const notes = [];
+    if (/^-?\.\d/.test(raw)) notes.push('Write a leading zero: 0.5, never .5.');
+    if (/\.\d*0(\s|$)/.test(raw.replace(/,/g, '')) ) notes.push('Leave off trailing zeros: 5, never 5.0.');
+    const ok = Math.abs(v - n.value) < 1e-9 || (n.noRound && Math.abs(v - n.raw) < 1e-6);
+    let k = -1, cat = null, why = null;
+    if (!ok) {
+      k = q.choices.findIndex((c, i) => i !== q.answer && parseNum(c) !== null && Math.abs(parseNum(c) - v) < 1e-9);
+      if (k >= 0) { why = q.whys && q.whys[k]; cat = q.cats && q.cats[k]; }
+      if (!why) {
+        if (Math.abs(v - n.raw) <= Math.pow(10, -n.places) * 1.01 || Math.abs(v - MM.roundTo(n.raw, n.places + 1)) < 1e-9 || Math.abs(v - MM.roundTo(n.raw, n.places + 2)) < 1e-9) { why = n.mode === 'down' ? 'Your math is right, but pediatric doses round DOWN.' : `Your math is right. ${MM.roundText(n.places, n.mode)}`; cat = 'rounding'; }
+        else if (Math.abs(v * 10 - n.value) < 1e-6 || Math.abs(v / 10 - n.value) < 1e-6 || Math.abs(v * 100 - n.value) < 1e-6 || Math.abs(v / 100 - n.value) < 1e-6) { why = 'Off by a power of 10. Check the decimal point and the metric conversion.'; cat = 'calc'; }
+      }
+    }
+    return { ok, v, raw, k, why, cat, notes };
+  }
+  function submitTyped(id) {
+    const inp = document.getElementById(id); if (!inp) return;
+    if (id === 'stepIn') return stepCheck(inp.value);
+    const g = gradeTyped(sess.q, inp.value);
+    if (g.empty) { inp.focus(); toast('Type a number first.'); return; }
+    finishAnswer(g.ok, g.k, g);
+  }
+
   function renderPracticeQ() {
     setMode('play'); setNav(sess.mode === 'review' ? 'review' : 'practice');
     const q = sess.q; const t = MM.TOPIC[q.topic];
     const total = sess.count;
     const back = sess.mode === 'review' ? ['#/review', '← Review list'] : ['#/practice', '← Practice'];
+    let body = '';
+    if (sess.phase === 'worked') body = `<div class="worked"><p class="muted small">Worked example. Read each step, then try the next one yourself.</p><p>Answer: <b>${esc(q.choices[q.answer])}</b></p>${explainHTML(q)}<div class="fb-actions"><button class="btn btn-primary" data-act="wdone">Got it, next</button></div></div>`;
+    else if (sess.phase === 'estimate') { const b = estimateBuckets(q); body = `<div class="estimate"><p><b>Before you calculate:</b> about how big is the answer?</p><div class="est-row">${b.labels.map((l, i) => `<button class="chip" data-act="est" data-i="${i}">${esc(l)}</button>`).join('')}</div></div>`; }
+    else if (sess.phase === 'steps') body = `<div id="stepsBox">${stepsHTML()}</div>`;
+    else if (sess.answer === 'typed' && typedOK(q)) body = `${sess.est || ''}${typedBox('typedIn', 'Type your answer.', q.num.unit)}<details class="hint"><summary>Show the choices instead</summary><div class="choices">${choiceButtons(q, sess.struck)}</div></details>`;
+    else body = `${sess.est || ''}${sess.shown ? `<div class="choices">${choiceButtons(q, sess.struck)}</div>` : `<div class="choices-covered"><p>Work it out first, then show the choices.</p><button class="btn btn-ghost" data-act="show">Show choices <kbd>Space</kbd></button></div>`}`;
     $app.innerHTML = `
       <section class="session">
         <div class="sess-top">
@@ -274,25 +416,37 @@
           ${sess.endsAt ? `<div class="sess-clock" title="Time left"><span id="sessClock">${mmss(Math.max(0, Math.round((sess.endsAt - Date.now()) / 1000)))}</span></div>` : ''}
           <div class="sess-count">${sess.right} right of ${sess.log.length}</div>
         </div>
-        <div class="progress-dots">${Array.from({ length: total }, (_, k) => `<span class="${k < sess.log.length ? (sess.log[k] ? 'ok' : 'no') : k === sess.i ? 'cur' : ''}"></span>`).join('')}</div>
+        <div class="progress-dots">${Array.from({ length: total }, (_, k) => `<span class="${sess.marks[k] || (k === sess.i ? 'cur' : '')}"></span>`).join('')}</div>
         ${sess.caseObj ? `<div class="case-box"><div class="case-title">Case study: ${esc(sess.caseObj.title)} <small>part ${sess.casePart + 1} of ${sess.caseObj.parts.length}</small></div><div class="case-body">${sess.caseObj.scenario}</div></div>` : ''}
         <div class="q-card">
-          <div class="q-num">Question ${sess.i + 1} of ${total}${t.id !== 'cases' ? ` · <span class="q-topic">${esc(t.name)}</span>` : ''}</div>
+          <div class="q-num">Question ${sess.i + 1} of ${total}${t.id !== 'cases' ? ` · <span class="q-topic">${esc(t.name)}</span>` : ''}${q.level && MM.TOPIC[q.topic] && MM.TOPIC[q.topic].gens.length > 2 ? ` · ${MM.LEVELS[q.level]}` : ''}${MM.LESSONS && MM.LESSONS[q.topic] ? ` · <a href="#/learn/${q.topic}">Lesson</a>` : ''}</div>
           ${q.why ? `<div class="q-why">${esc(q.why)}</div>` : ''}
           <div class="q-stem">${q.stem}</div>
-          ${sess.shown ? `<div class="choices">${choiceButtons(q, sess.struck)}</div>` : `<div class="choices-covered"><p>Work it out first, then show the choices.</p><button class="btn btn-ghost" data-act="show">Show choices <kbd>Space</kbd></button></div>`}
+          ${body}
           <div id="feedback"></div>
         </div>
-        <div class="sess-tools"><button class="btn btn-ghost btn-sm" data-act="calc">Calculator</button><button class="btn btn-ghost btn-sm" data-act="ref">Reference sheet <kbd>R</kbd></button><span class="muted small">Keys: 1–4 to answer, Enter for next${S.get().settings.askConf ? ', S/U/G for how sure' : ''}</span></div>
+        <div class="sess-tools"><button class="btn btn-ghost btn-sm" data-act="calc">Calculator</button><button class="btn btn-ghost btn-sm" data-act="ref">Reference sheet <kbd>R</kbd></button>${typedOK(q) && sess.phase === 'answer' && !sess.answered ? `<button class="btn btn-ghost btn-sm" data-act="tosteps">Step by step</button>` : ''}<span class="muted small">Keys: ${sess.answer === 'typed' && typedOK(q) ? 'type, then Enter' : '1–4 to answer'}, Enter for next${S.get().settings.askConf ? ', S/U/G for how sure' : ''}</span></div>
       </section>`;
+    const inp = $app.querySelector('.q-card input[data-enter]'); if (inp) inp.focus({ preventScroll: true });
   }
   function pickPractice(k) {
-    if (sess.answered || !sess.shown) return;
+    if (sess.answered || sess.phase !== 'answer' || (!sess.shown && sess.answer !== 'typed')) return;
+    finishAnswer(k === sess.q.answer, k, null);
+  }
+  // explain it back: after a right answer, name the mistake behind one of the wrong choices
+  function explainBackHTML(q) {
+    const tagged = q.whys ? q.whys.map((w, i) => (w ? i : -1)).filter((i) => i >= 0) : [];
+    if (tagged.length < 2 || MM.rand() > 0.3) return '';
+    const target = MM.pick(tagged); const opts = MM.shuffle(tagged);
+    sess.xb = { target, done: false };
+    return `<div class="xb" id="xb"><p><b>Explain it back:</b> a classmate answered <b>${esc(q.choices[target])}</b>. What did they do?</p>${opts.map((i) => `<button class="xb-opt" data-act="xb" data-i="${i}">${esc(q.whys[i])}</button>`).join('')}</div>`;
+  }
+  function finishAnswer(ok, k, typed) {
     sess.answered = true;
-    const q = sess.q; const ok = k === q.answer;
+    const q = sess.q;
     const secs = (Date.now() - sess.startedQ) / 1000;
     if (ok) sess.right++;
-    sess.log.push(ok);
+    sess.log.push(ok); sess.marks[sess.i] = ok ? 'ok' : 'no';
     sess.logIdx = S.record(q.topic, ok, { secs, mode: sess.mode, gen: q.gen, assisted: sess.assisted });
     let reviewNote = '';
     if (q.missId) {
@@ -301,17 +455,30 @@
       if (!ok) sess.missId = q.missId;
     } else if (!ok) sess.missId = S.addMiss(q, sess.mode);
     if (!ok) sess.missed.push(q);
-    document.querySelectorAll('.choice').forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add('correct'); else if (i === k) b.classList.add('wrong'); });
+    const why = typed ? typed.why : k >= 0 && q.whys ? q.whys[k] : null;
+    const cat = typed ? typed.cat : k >= 0 && q.cats ? q.cats[k] : null;
+    if (!ok && cat && sess.missId && S.miss(sess.missId) && !S.miss(sess.missId).reason) S.tagReason(sess.missId, cat);
+    document.querySelectorAll('.choice').forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add('correct'); else if (i === k && !typed) b.classList.add('wrong'); });
     document.querySelectorAll('.strike').forEach((b) => { b.disabled = true; });
+    document.querySelectorAll('.q-card input[data-enter]').forEach((b) => { b.disabled = true; });
+    document.querySelectorAll('.q-card [data-act=check], [data-act=tosteps]').forEach((b) => { b.disabled = true; });
+    if (sess.phase === 'steps') renderStepsOnly();
     const isLast = sess.i + 1 >= sess.count && !(sess.caseObj && sess.casePart + 1 < sess.caseObj.parts.length);
     const askConf = S.get().settings.askConf;
+    const answerText = esc(q.choices[q.answer]);
+    const head = typed
+      ? (ok ? `Correct: ${answerText}.` : `You typed ${esc(typed.raw)}. The answer is <b>${answerText}</b>.`)
+      : (ok ? 'Correct.' : `Not this one. The answer is <b>${LETTERS[q.answer]}: ${answerText}</b>`);
     $('#feedback').innerHTML = `
       <div class="fb ${ok ? 'fb-ok' : 'fb-no'}">
-        <div class="fb-head">${ok ? 'Correct.' : `Not this one. The answer is <b>${LETTERS[q.answer]}: ${esc(q.choices[q.answer])}</b>`}</div>
+        <div class="fb-head">${head}</div>
+        ${!ok && why ? `<p class="fb-why"><b>${typed ? 'What went wrong' : `Why ${esc(q.choices[k])} is wrong`}:</b> ${esc(why)}</p>` : ''}
+        ${typed && typed.notes.length ? `<p class="fb-why">${typed.notes.map(esc).join(' ')}</p>` : ''}
         ${reviewNote ? `<p class="fb-review">${reviewNote}</p>` : !ok ? '<p class="fb-review">Added to your Review list. It clears after you get this type right on two different days.</p>' : ''}
         ${askConf ? `<div class="chip-row" id="confRow"><span class="chip-label">How sure were you?</span>${CONF.map(([c, l]) => `<button class="chip" data-act="conf" data-c="${c}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
         ${!ok ? reasonChips(sess.missId, (S.miss(sess.missId) || {}).reason) : ''}
-        ${sess.assisted ? '<p class="muted small">You opened the reference sheet, so this answer is left out of your readiness score.</p>' : ''}
+        ${ok && sess.phase !== 'steps' ? explainBackHTML(q) : ''}
+        ${sess.assisted && !sess.fade ? '<p class="muted small">You had help on this one (reference sheet or steps), so it is left out of your readiness score.</p>' : ''}
         ${explainHTML(q)}
         <div class="fb-actions"><button class="btn btn-ghost btn-sm" data-act="mkcard">Make a flashcard</button><button class="btn btn-primary" data-act="next">${isLast ? 'See how the set went' : 'Next question'}</button></div>
       </div>`;
@@ -319,6 +486,12 @@
     const dot = document.querySelectorAll('.progress-dots span')[sess.i]; if (dot) dot.className = ok ? 'ok' : 'no';
     $('#feedback [data-act=next]').focus({ preventScroll: true });
     updateCounts();
+  }
+  function answerExplainBack(i) {
+    if (!sess.xb || sess.xb.done) return;
+    sess.xb.done = true; const ok = i === sess.xb.target; S.recordExplain(ok);
+    document.querySelectorAll('.xb-opt').forEach((b) => { const j = Number(b.dataset.i); b.disabled = true; if (j === sess.xb.target) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+    $('#xb').insertAdjacentHTML('beforeend', `<p class="xb-res">${ok ? 'Right. Knowing the trap is half of avoiding it.' : 'Not that one. The highlighted mistake is what gives that answer.'}</p>`);
   }
   function setConf(c) {
     if (!sess || !sess.answered || sess.logIdx === null) return;
@@ -332,9 +505,16 @@
     updateCounts();
   }
   function nextPractice() {
+    if (sess.phase === 'worked') sess.marks[sess.i] = 'seen';
     sess.i++;
     if (sess.caseObj) sess.casePart++;
     nextQuestion();
+  }
+  // a weaker topic that this one builds on, if there is one
+  function prereqTip(topicId) {
+    const L = MM.LESSONS && MM.LESSONS[topicId]; if (!L || !L.pre) return null;
+    for (const p of L.pre) { const a = S.accuracy(p); if (MM.TOPIC[p] && (a === null || a < 0.75)) return { id: p, acc: a }; }
+    return null;
   }
   function renderSessionEnd() {
     stopSessTimer(); closeRef();
@@ -342,12 +522,16 @@
     const n = sess.log.length; const missed = n - sess.right;
     const pct = n ? Math.round((sess.right / n) * 100) : 0;
     const due = S.dueMisses().length;
+    const one = sess.topicIds.length === 1 ? sess.topicIds[0] : null;
+    const tip = one && n >= 4 && pct < 60 ? prereqTip(one) : null;
     $app.innerHTML = `
       <section class="end">
         <h1 class="end-score">${sess.right}<span> of ${n} right${n ? ` (${pct}%)` : ''}</span></h1>
         <p>${esc(sess.label)}.${sess.timeUp ? ` Time ran out after ${plural(n, 'question')}.` : ''} ${missed === 0 ? (n ? 'You got every question in this set.' : '') : `You missed ${missed}. ${missed === 1 ? 'It is' : 'They are'} on your Review list and will come back with new numbers until you get ${missed === 1 ? 'it' : 'them'} right on two different days.`}</p>
+        ${tip ? `<div class="tip"><b>Try ${esc(MM.TOPIC[tip.id].name)} first.</b> This topic builds on it, and ${tip.acc === null ? "you haven't practiced it yet" : `you're at ${Math.round(tip.acc * 100)}% there`}. <a href="#/learn/${tip.id}">Open the lesson</a></div>` : ''}
         <div class="end-actions">
           <button class="btn btn-primary btn-lg" data-act="again">Another set like this</button>
+          ${one && MM.LESSONS && MM.LESSONS[one] ? `<a class="btn btn-ghost btn-lg" href="#/learn/${one}">Lesson</a>` : ''}
           ${due ? `<a class="btn btn-ghost btn-lg" href="#/review">Review list (${due})</a>` : ''}
           <a class="btn btn-ghost btn-lg" href="#/build">Build a set</a>
           <a class="btn btn-ghost btn-lg" href="#/progress">Progress</a>
@@ -355,6 +539,35 @@
         ${sess.missed.length ? `<h2 class="end-h">Missed in this set</h2>${sess.missed.map((q) => `<details class="rev rev-no"><summary>${esc(MM.TOPIC[q.topic].name)}: ${esc(plain(q.stem).slice(0, 110))}${plain(q.stem).length > 110 ? '…' : ''}</summary><div class="exam-stem">${q.stem}</div><p>Answer: <b>${esc(q.choices[q.answer])}</b></p>${explainHTML(q)}</details>`).join('')}` : ''}
       </section>`;
     updateCounts();
+  }
+
+  /* ================================================================ LESSONS (#/learn/topic) */
+  const stepTopicCache = {};
+  function hasSteps(id) {
+    if (id in stepTopicCache) return stepTopicCache[id];
+    let n = 0; for (let i = 0; i < 20; i++) { try { const q = MM.generate(id); if (!q.isCase && buildSteps(q).length >= 2) n++; } catch (e) { /* skip */ } }
+    return (stepTopicCache[id] = n >= 3);
+  }
+  function renderLesson(id) {
+    setMode('play'); setNav('practice');
+    const t = MM.TOPIC[id]; const L = (MM.LESSONS && MM.LESSONS[id]) || { rule: [], traps: [], pre: [] };
+    let ex = null; for (let i = 0; i < 12; i++) { const q = MM.generate(id, null, 1); if (!q.isCase) { ex = q; if (typedOK(q)) break; } }
+    const acc = S.accuracy(id); const steps = hasSteps(id);
+    $app.innerHTML = `
+      <section class="page-head"><a class="link-back" href="#/practice">← Practice</a><h1>${esc(t.name)}</h1>
+        <p class="muted">${esc(L.books || t.sources)}${acc === null ? '' : ` · you're at ${Math.round(acc * 100)}% over your last ${S.get().topics[id].recent.length}`} · level now: ${MM.LEVELS[S.level(id)]}</p>
+        <div class="head-actions">${steps ? `<button class="btn btn-primary" data-act="learn" data-id="${id}">Learn it step by step</button>` : ''}<button class="btn ${steps ? 'btn-ghost' : 'btn-primary'}" data-act="topic" data-id="${id}">Practice 10 questions</button></div></section>
+      ${L.pre && L.pre.length ? `<section class="panel lesson-pre"><h2>Know these first</h2><ul class="row-list">${L.pre.filter((p) => MM.TOPIC[p]).map((p) => { const a = S.accuracy(p); return `<li><a class="row-btn" href="#/learn/${p}"><span>${esc(MM.TOPIC[p].name)}</span><small>${a === null ? 'not started' : Math.round(a * 100) + '% recently'}</small></a></li>`; }).join('')}</ul></section>` : ''}
+      <div class="lesson-cols">
+        <section class="panel"><h2>How it works</h2><ul class="lesson-list">${L.rule.map((r) => `<li>${r}</li>`).join('')}</ul></section>
+        <section class="panel"><h2>Common mistakes</h2><ul class="lesson-list traps">${L.traps.map((r) => `<li>${r}</li>`).join('')}</ul></section>
+      </div>
+      ${ex ? `<section class="panel"><h2>Worked example</h2><p class="section-note">A new one each time you open this page.</p><div class="q-card"><div class="q-stem">${ex.stem}</div><p>Answer: <b>${esc(ex.choices[ex.answer])}</b></p>${explainHTML(ex)}</div></section>` : ''}
+      ${steps ? `<p class="section-note">"Learn it step by step" goes from a worked example, to doing only the last step, to doing every step, then two questions on your own.</p>` : ''}`;
+  }
+  function startLearn(id) {
+    const s = (fade) => ({ topic: id, fade });
+    startSession({ label: `Learn: ${MM.TOPIC[id].name}`, topicIds: [id], level: 1, slots: [s('worked'), s('last'), s('last2'), s('all'), { topic: id }, { topic: id }] });
   }
 
   /* ---------------- Today's set and other quick sets ---------------- */
@@ -486,6 +699,7 @@
           <li>You can flag questions, cross out choices you've ruled out (right-click or ✕), and move freely between questions. Answers are checked only after you submit.</li>
           <li>Your progress is saved in this browser, so refreshing the page will not lose the exam.</li>
         </ul>
+        <label class="check pace-opt"><input type="checkbox" id="exPace" ${S.get().settings.pacing ? 'checked' : ''}><span>Pacing practice <small class="muted">Tells you if you're ahead of or behind HOSA pace (1:48 per question) when you've answered 17 and 34 questions. The real test has no warnings, so leave this off for a true run.</small></span></label>
         <div class="exam-start">
           ${active && !active.done ? `<button class="btn-exam primary" data-act="resume">Resume exam in progress</button><button class="btn-exam" data-act="newexam">Discard &amp; start new</button>` : `<button class="btn-exam primary" data-act="newexam">Begin exam</button>`}
         </div>
@@ -493,7 +707,9 @@
   }
   function beginExam(fresh) {
     native({ fullscreen: true }); closeRef();
-    if (fresh) { exam = buildExam(); S.saveExam(exam); } else exam = S.loadExam();
+    const paceBox = document.getElementById('exPace'); const pacing = paceBox ? paceBox.checked : false;
+    if (paceBox) S.saveSettings({ pacing });
+    if (fresh) { exam = buildExam(); exam.pacing = pacing; exam.pace = {}; S.saveExam(exam); } else exam = S.loadExam();
     if (!exam) { exam = buildExam(); S.saveExam(exam); }
     fixExam(exam);
     startTimer(); renderExamQ();
@@ -547,6 +763,8 @@
       byTopic[q.topic] = byTopic[q.topic] || { right: 0, total: 0 }; byTopic[q.topic].total++; if (ok) byTopic[q.topic].right++;
       S.record(q.topic, ok, { secs: exam.times[k], mode: 'exam', gen: q.gen });
       exam.missIds[k] = ok ? null : S.addMiss(q, 'exam');
+      const cat = !ok && exam.answers[k] !== null && q.cats ? q.cats[exam.answers[k]] : null;
+      if (cat && exam.missIds[k] && S.miss(exam.missIds[k]) && !S.miss(exam.missIds[k]).reason) S.tagReason(exam.missIds[k], cat);
     });
     const result = { date: Date.now(), score, total: exam.questions.length, seconds: used, byCat, byTopic, auto: !!auto };
     S.recordExam(result);
@@ -582,6 +800,7 @@
           </tbody></table>
           <div class="res-notes">
             <p><b>Slow answers:</b> ${slow.length ? `${plural(slow.length, 'question')} took more than twice your median time (${slow.map((x) => `Q${x.k + 1} ${mmss(x.t)}`).join(', ')}).` : 'none took more than twice your median time.'}</p>
+            ${exam.pacing && exam.pace ? `<p><b>Pacing:</b> ${[17, 34].map((n) => (exam.pace[n] !== undefined ? `${n} answered at ${mmss(exam.pace[n])} (HOSA pace ${mmss(n * SECONDS_PER_Q)})` : `didn't reach ${n} answered`)).join('; ')}.</p>` : ''}
             <p><b>Changed answers:</b> ${changed.length ? `${plural(changed.length, 'change')}. ${wr} turned wrong into right, ${rw} turned right into wrong${changed.length - wr - rw ? `, ${changed.length - wr - rw} stayed wrong` : ''}.` : 'you kept your first answer every time.'}</p>
           </div>
         </div>
@@ -594,7 +813,7 @@
           <article class="rev ${x.ok ? 'rev-ok' : 'rev-no'}">
             <div class="rev-h"><b>Q${x.k + 1}</b> ${x.ok ? 'Correct' : x.a === null ? 'Left blank' : 'Incorrect'} <span class="muted">· ${esc(MM.TOPIC[x.q.topic].name)} · ${mmss(x.t)}</span>${x.fl ? ' <span class="flag on sm">flagged</span>' : ''}${x.ch && x.first !== null && x.first !== x.a ? ` <span class="muted small">changed from ${LETTERS[x.first]}</span>` : ''}</div>
             <div class="exam-stem">${x.q.stem}</div>
-            <ul class="rev-choices">${x.q.choices.map((c, k) => `<li class="${k === x.q.answer ? 'right' : ''} ${k === x.a && !x.ok ? 'mine' : ''}"><span class="eletter">${LETTERS[k]}</span>${esc(c)}${k === x.a ? ' <small>(your answer)</small>' : ''}</li>`).join('')}</ul>
+            <ul class="rev-choices">${x.q.choices.map((c, k) => `<li class="${k === x.q.answer ? 'right' : ''} ${k === x.a && !x.ok ? 'mine' : ''}"><span class="eletter">${LETTERS[k]}</span>${esc(c)}${k === x.a ? ' <small>(your answer)</small>' : ''}${k === x.a && !x.ok && x.q.whys && x.q.whys[k] ? `<span class="why-line">${esc(x.q.whys[k])}</span>` : ''}</li>`).join('')}</ul>
             ${!x.ok && exam.missIds && exam.missIds[x.k] && S.miss(exam.missIds[x.k]) ? reasonChips(exam.missIds[x.k], S.miss(exam.missIds[x.k]).reason) : ''}
             <details ${x.ok ? '' : 'open'}><summary>Worked solution</summary>${explainHTML(x.q)}</details>
           </article>`).join('') : `<p class="muted">Nothing to show for this filter.</p>`}
@@ -630,16 +849,27 @@
           ${reasons.length ? `<p class="section-note">From the reasons you tagged on ${plural(rTotal, 'missed question')}.</p><ul class="why-list">${reasons.map((x) => `<li><div class="why-h"><b>${x.l}</b><span class="num">${x.n} (${Math.round((x.n / rTotal) * 100)}%)</span></div><span class="bar"><span style="width:${Math.round((x.n / rTotal) * 100)}%"></span></span><p>${x.fix}</p></li>`).join('')}</ul>` : '<p class="muted">When you miss a question, tap why (conversion, rounding, setup and so on). The pattern shows up here with a fix for each.</p>'}
         </section>
         <section class="panel"><h2>How sure vs. how right</h2>
+          ${P.est.n || P.explain.n ? `<p class="section-note">${P.est.n ? `Estimates right: ${P.est.ok} of ${P.est.n} (${Math.round((P.est.ok / P.est.n) * 100)}%). ` : ''}${P.explain.n ? `Explain-it-back right: ${P.explain.ok} of ${P.explain.n}.` : ''}</p>` : ''}
           ${calN ? `<p class="section-note">If "Guess" answers are often right, your score is partly luck. If "Sure" answers are often wrong, slow down on those.</p><table class="plan"><thead><tr><th>You said</th><th>Answers</th><th>Right</th></tr></thead><tbody>${CONF.map(([k, l]) => `<tr><td>${l}</td><td>${cal[k].n}</td><td>${cal[k].n ? Math.round((cal[k].ok / cal[k].n) * 100) + '%' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">After answering, tap Sure, Unsure or Guess (or press S, U or G). This table compares how sure you felt with how often you were right.</p>'}
         </section>
       </div>
       <section class="panel"><h2>By test-plan area</h2><div class="cat-bars">${catAcc.map((x) => `<div class="cbar"><div class="cbar-h"><b>${x.c.name}</b><span>${x.acc === null ? 'not started' : Math.round(x.acc * 100) + '% correct'}, ${x.c.weight}% of the test</span></div><span class="bar"><span style="width:${x.acc === null ? 0 : Math.round(x.acc * 100)}%"></span></span></div>`).join('')}</div></section>
-      <section class="panel"><h2>Topics</h2><p class="section-note">Getting there: 10+ answered at 60% or better. Solid: 20+ at 75%. Mastered: 30+ at 90%.</p>
-        <ul class="mastery">${MM.TOPICS.map((t) => { const m = S.mastery(t.id); const acc = S.accuracy(t.id); return `<li><button class="mrow" data-act="topic" data-id="${t.id}"><span class="mn">${esc(t.name)}</span><span class="bar"><span style="width:${acc === null ? 0 : Math.round(acc * 100)}%"></span></span><span class="mp">${acc === null ? '' : Math.round(acc * 100) + '%'}</span><span class="status status-${m.tier}">${m.label}</span></button></li>`; }).join('')}</ul></section>
+      <section class="panel"><h2>Topics</h2><p class="section-note">The small line is your accuracy each week for the last 8 weeks (gaps are weeks you didn't practice that topic). Getting there: 10+ answered at 60% or better. Solid: 20+ at 75%. Mastered: 30+ at 90%.</p>
+        <ul class="mastery">${MM.TOPICS.map((t) => { const m = S.mastery(t.id); const acc = S.accuracy(t.id); return `<li><button class="mrow" data-act="topic" data-id="${t.id}"><span class="mn">${esc(t.name)}</span>${spark(S.trend(t.id))}<span class="mp">${acc === null ? '' : Math.round(acc * 100) + '%'}</span><span class="status status-${m.tier}">${m.label}</span></button></li>`; }).join('')}</ul></section>
       <section class="panel"><h2>Question types you haven't seen</h2>
         <p class="section-note">Each topic has several kinds of questions. You've seen ${covSeen} of ${covAll} kinds in the exam topics.</p>
         <ul class="cov-list">${cov.filter((x) => x.c.unseen.length).map((x) => `<li><span>${esc(x.t.name)}</span><span class="muted small num">${x.c.seen.length} of ${x.c.keys.length} seen</span><button class="btn btn-ghost btn-sm" data-act="unseen" data-id="${x.t.id}">Practice the ${x.c.unseen.length} new ${x.c.unseen.length === 1 ? 'kind' : 'kinds'}</button></li>`).join('') || '<li class="muted">You have seen every kind of question in every exam topic.</li>'}</ul>
       </section>`;
+  }
+  // weekly accuracy line for one topic; null weeks leave gaps
+  function spark(weeks) {
+    const W = 120, H = 26, n = weeks.length; const x = (i) => 3 + (i * (W - 6)) / (n - 1); const y = (a) => H - 3 - a * (H - 6);
+    const segs = []; let cur = [];
+    weeks.forEach((w, i) => { if (w) cur.push(`${x(i).toFixed(1)},${y(w.acc).toFixed(1)}`); else if (cur.length) { segs.push(cur); cur = []; } });
+    if (cur.length) segs.push(cur);
+    const pts = weeks.map((w, i) => (w ? `<circle cx="${x(i).toFixed(1)}" cy="${y(w.acc).toFixed(1)}" r="1.8"><title>Week of ${i === n - 1 ? 'this week' : `${n - 1 - i} week${n - 1 - i === 1 ? '' : 's'} ago`}: ${Math.round(w.acc * 100)}% of ${w.n}</title></circle>` : '')).join('');
+    const any = weeks.some(Boolean);
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="${any ? 'Weekly accuracy, last 8 weeks' : 'No answers in the last 8 weeks'}"><line x1="3" x2="${W - 3}" y1="${y(0.8)}" y2="${y(0.8)}" class="spark-goal"/>${segs.map((s2) => (s2.length > 1 ? `<polyline points="${s2.join(' ')}"/>` : '')).join('')}${pts}</svg>`;
   }
   function examChart(exams) {
     if (!exams.length) return `<p class="muted">No mock exams yet. <a href="#/exam">Take one</a> and your scores will be charted here.</p>`;
@@ -705,6 +935,8 @@
         <section class="panel"><h2>Practice</h2>
           <label class="check"><input type="checkbox" id="sHide" ${set.hideChoices ? 'checked' : ''}><span>Hide the answer choices until I ask for them <small class="muted">Work the problem first, then pick. Press Space to show them.</small></span></label>
           <label class="check"><input type="checkbox" id="sConf" ${set.askConf ? 'checked' : ''}><span>Ask how sure I was after each answer <small class="muted">Optional Sure / Unsure / Guess buttons.</small></span></label>
+          <label class="field">Answers in practice <select id="sAnswer"><option value="mc" ${set.answerStyle !== 'typed' ? 'selected' : ''}>Pick from 4 choices</option><option value="typed" ${set.answerStyle === 'typed' ? 'selected' : ''}>Type the number</option></select><small>The mock exam always uses choices, like HOSA. You can change this for each set in Build a set.</small></label>
+          <label class="field">Estimate before answering <select id="sEst"><option value="off" ${set.estimate === 'off' ? 'selected' : ''}>Never</option><option value="some" ${set.estimate === 'some' ? 'selected' : ''}>On about 1 in 3 calculation questions</option><option value="all" ${set.estimate === 'all' ? 'selected' : ''}>On every calculation question</option></select><small>Pick a rough size first. It catches decimal slips.</small></label>
           <label class="field">Theme <select id="sTheme"><option value="" ${!theme ? 'selected' : ''}>Match my device</option><option value="light" ${theme === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${theme === 'dark' ? 'selected' : ''}>Dark</option></select></label>
         </section>
       </form>
@@ -761,6 +993,7 @@
     ];
     if (S.loadExam() && !S.loadExam().done) items.unshift(['Resume mock exam', go('#/exam')]);
     MM.TOPICS.forEach((t) => items.push([`Practice: ${t.name}`, go('#/practice/' + t.id)]));
+    MM.TOPICS.forEach((t) => items.push([`Lesson: ${t.name}`, go('#/learn/' + t.id)]));
     return items;
   }
   function openPalette() {
@@ -849,6 +1082,10 @@
     if (sess && playing && $('.q-card')) {
       if (ev.key === 'r' || ev.key === 'R') { if ($ref.classList.contains('hidden')) openRef(); else closeRef(); ev.preventDefault(); return; }
       if (!sess.shown && ev.key === ' ') { sess.shown = true; renderPracticeQ(); ev.preventDefault(); return; }
+      if (!sess.answered && sess.phase === 'estimate') { const n = '1234'.indexOf(ev.key); if (n >= 0) { pickEstimate(n); ev.preventDefault(); } return; }
+      if (!sess.answered && sess.phase === 'worked') { if (ev.key === 'Enter') { nextPractice(); ev.preventDefault(); } return; }
+      if (!sess.answered && sess.phase !== 'answer') return;
+      if (!sess.answered && sess.answer === 'typed' && typedOK(sess.q)) return;
       if (!sess.answered) {
         const k = 'abcd'.indexOf(ev.key.toLowerCase()); const n = '1234'.indexOf(ev.key);
         if (k >= 0 || n >= 0) { pickPractice(k >= 0 ? k : n); ev.preventDefault(); }
@@ -886,6 +1123,15 @@
     else if (a === 'today') { location.hash = '#/practice/today'; if (location.hash === '#/practice/today') route(); }
     else if (a === 'topic') { location.hash = '#/practice/' + el.dataset.id; }
     else if (a === 'pick') pickPractice(Number(el.dataset.k));
+    else if (a === 'check') submitTyped(el.dataset.for);
+    else if (a === 'est') pickEstimate(Number(el.dataset.i));
+    else if (a === 'flip') { const i = Number(el.dataset.i); sess.flip[i] = !sess.flip[i]; sess.stepNote = ''; renderStepsOnly(); }
+    else if (a === 'stepcheck') stepCheck();
+    else if (a === 'wdone') nextPractice();
+    else if (a === 'tosteps') { sess.phase = 'steps'; sess.steps = buildSteps(sess.q); sess.stepIdx = 0; sess.assisted = true; initFlip(); renderPracticeQ(); }
+    else if (a === 'xb') answerExplainBack(Number(el.dataset.i));
+    else if (a === 'learn') startLearn(el.dataset.id);
+    else if (a === 'bseg') { el.parentElement.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('on', b === el)); builderSync(); }
     else if (a === 'strike') toggleStrikePractice(Number(el.dataset.k));
     else if (a === 'show') { sess.shown = true; sess.startedQ = sess.startedQ || Date.now(); renderPracticeQ(); }
     else if (a === 'next') nextPractice();
@@ -940,7 +1186,14 @@
     if (t.matches('[data-act=eanswer]')) {
       const k = Number(t.dataset.k); const i = exam.current;
       if (exam.first[i] === null) exam.first[i] = k; else if (exam.answers[i] !== k) exam.changes[i]++;
-      exam.answers[i] = k; S.saveExam(exam);
+      exam.answers[i] = k;
+      const nAns = exam.answers.filter((x) => x !== null).length;
+      if (exam.pacing && (nAns === 17 || nAns === 34) && !(exam.pace = exam.pace || {})[nAns]) {
+        const used = Math.floor((Date.now() - exam.startedAt) / 1000); const target = nAns * SECONDS_PER_Q; const diff = target - used;
+        exam.pace[nAns] = used;
+        toast(`${nAns} answered at ${mmss(used)}. HOSA pace is ${mmss(target)}, so you're ${mmss(Math.abs(diff))} ${diff >= 0 ? 'ahead' : 'behind'}.`);
+      }
+      S.saveExam(exam);
       document.querySelectorAll('.echoice').forEach((l, j) => l.classList.toggle('sel', j === k));
       const cell = document.querySelectorAll('.gcell')[i]; if (cell) cell.classList.add('ans');
       const m = $('.exam-nav .muted'); if (m) m.textContent = `${exam.answers.filter((x) => x !== null).length} of ${exam.questions.length} answered`;
@@ -956,9 +1209,12 @@
     if (t.id === 'sHide') { S.saveSettings({ hideChoices: t.checked }); return; }
     if (t.id === 'sConf') { S.saveSettings({ askConf: t.checked }); return; }
     if (t.id === 'sTheme') { setTheme(t.value || null); return; }
+    if (t.id === 'sAnswer') { S.saveSettings({ answerStyle: t.value }); return; }
+    if (t.id === 'sEst') { S.saveSettings({ estimate: t.value }); return; }
     if (t.id === 'importFile' && t.files && t.files[0]) { importBackup(t.files[0]); t.value = ''; }
   });
   $app.addEventListener('input', (ev) => { if (ev.target.id === 'bCount') builderSync(); });
+  $app.addEventListener('keydown', (ev) => { const id = ev.target.dataset && ev.target.dataset.enter; if (id && ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); submitTyped(id); } });
   $app.addEventListener('submit', (ev) => {
     if (ev.target.id !== 'builder') return;
     ev.preventDefault();
@@ -967,7 +1223,7 @@
     const names = st.topics.length === 1 ? MM.TOPIC[st.topics[0]].name : `Custom set: ${plural(st.topics.length, 'topic')}`;
     // spread questions evenly over the chosen topics
     const order = MM.shuffle(st.topics); const slots = Array.from({ length: st.count }, (_, i) => ({ topic: order[i % order.length] }));
-    startSession({ label: names, slots: MM.shuffle(slots), timed: st.timed });
+    startSession({ label: names, slots: MM.shuffle(slots), timed: st.timed, answer: st.answer, level: st.level, steps: st.steps, topicIds: st.topics.length === 1 ? st.topics : [] });
   });
 
   function route() {
@@ -986,6 +1242,7 @@
     }
     if (page === 'practice') return renderPracticeHome();
     if (page === 'build') return renderBuilder();
+    if (page === 'learn' && MM.TOPIC[arg]) return renderLesson(arg);
     if (page === 'review') return renderReview();
     if (page === 'cards') return renderCards();
     if (page === 'plan') return renderPlan();
@@ -999,6 +1256,6 @@
     return renderHome();
   }
   window.addEventListener('hashchange', route);
-  window.MMApp = { toggleCalc, palette: openPalette, reference: () => { if ($ref.classList.contains('hidden')) openRef(); else closeRef(); }, go: (h) => { location.hash = h; } };
+  window.MMApp = { _sess: () => sess, toggleCalc, palette: openPalette, reference: () => { if ($ref.classList.contains('hidden')) openRef(); else closeRef(); }, go: (h) => { location.hash = h; } };
   route();
 })(window.MM);

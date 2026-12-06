@@ -7,10 +7,11 @@
   const EXAM_KEY = 'mm_exam_active_v1';
   const MAX_MISSES = 200, MAX_LOG = 1500, NEW_CARDS_PER_DAY = 15;
   const HOSA_SECONDS_PER_Q = 108; // 90 minutes / 50 questions
-  const DEFAULT_SETTINGS = { examDate: '2027-02-20', minutes: 30, hideChoices: false, askConf: true };
+  const DEFAULT_SETTINGS = { examDate: '2027-02-20', minutes: 30, hideChoices: false, askConf: true, answerStyle: 'mc', estimate: 'some' };
   const blank = () => ({
     answered: 0, correct: 0, days: [], topics: {}, exams: [], created: Date.now(),
     log: [], misses: [], reasons: {}, seen: {}, cards: {}, cardDefs: {}, newCards: { date: '', n: 0 },
+    weeks: {}, est: { n: 0, ok: 0 }, explain: { n: 0, ok: 0 },
     settings: { ...DEFAULT_SETTINGS },
   });
   let P;
@@ -18,8 +19,9 @@
     const p = Object.assign(blank(), raw || {});
     p.settings = Object.assign({ ...DEFAULT_SETTINGS }, p.settings || {});
     ['log', 'misses', 'exams', 'days'].forEach((k) => { if (!Array.isArray(p[k])) p[k] = []; });
-    ['topics', 'reasons', 'seen', 'cards', 'cardDefs'].forEach((k) => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; });
+    ['topics', 'reasons', 'seen', 'cards', 'cardDefs', 'weeks'].forEach((k) => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {}; });
     if (!p.newCards || typeof p.newCards !== 'object') p.newCards = { date: '', n: 0 };
+    ['est', 'explain'].forEach((k) => { if (!p[k] || typeof p[k] !== 'object') p[k] = { n: 0, ok: 0 }; });
     delete p.xp; delete p.badges; delete p.bestStreak; // left over from the old XP/badge version
     return p;
   };
@@ -27,6 +29,8 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* storage full or unavailable */ } };
   load();
   // local calendar date (YYYY-MM-DD), so "a different day" means a different day where the student lives
+  // the Monday that starts the week, as YYYY-MM-DD
+  const weekOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return today(x); };
   const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const median = (xs) => { if (!xs.length) return null; const a = xs.slice().sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
@@ -87,6 +91,8 @@
       if (meta.conf) e.c = meta.conf;
       if (meta.assisted) e.a = 1;
       P.log.push(e); if (P.log.length > MAX_LOG) P.log.splice(0, P.log.length - MAX_LOG);
+      // weekly totals per topic (kept past the log limit) for the trend lines on Progress
+      const wk = weekOf(new Date()); const tw = (P.weeks[topicId] = P.weeks[topicId] || {}); const cell = (tw[wk] = tw[wk] || [0, 0]); cell[0]++; if (isCorrect) cell[1]++;
       if (meta.gen) { const s = (P.seen[topicId] = P.seen[topicId] || {}); s[meta.gen] = (s[meta.gen] || 0) + 1; }
       save();
       return P.log.length - 1;
@@ -94,6 +100,16 @@
     // add Sure/Unsure/Guess to an answer already in the log
     setConf(logIndex, conf) { const e = P.log[logIndex]; if (e) { if (conf) e.c = conf; else delete e.c; save(); } },
     recordExam(result) { P.exams.push(result); save(); },
+    recordEstimate(ok) { P.est.n++; if (ok) P.est.ok++; save(); },
+    recordExplain(ok) { P.explain.n++; if (ok) P.explain.ok++; save(); },
+    // automatic difficulty for a topic: Easy until 8 answers or under 60%, Hard at 85% or better
+    level(id) { const t = P.topics[id]; if (!t || t.attempts < 8) return 1; const acc = S.accuracy(id); return acc < 0.6 ? 1 : acc < 0.85 ? 2 : 3; },
+    // weekly accuracy for the last n weeks (oldest first); null for weeks with no answers
+    trend(id, n = 8) {
+      const tw = P.weeks[id] || {}; const out = []; const d = new Date();
+      for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - 7 * i); const c = tw[weekOf(x)]; out.push(c ? { n: c[0], acc: c[1] / c[0] } : null); }
+      return out;
+    },
 
     // accuracy over the last 20 answers in a topic, or null if not started
     accuracy(id) { const t = P.topics[id]; if (!t || !t.recent.length) return null; return t.recent.reduce((a, b) => a + b, 0) / t.recent.length; },

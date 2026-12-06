@@ -1,5 +1,5 @@
 // Offline cache for Medical Math Prep. VERSION changes whenever any file changes, which replaces the old cache.
-const VERSION = '246ffe1341d8';
+const VERSION = '95b2b9d57920';
 const CACHE = 'medical-math-' + VERSION;
 const FILES = [
   './',
@@ -24,7 +24,8 @@ const FILES = [
   "manifest.webmanifest",
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache, so a new version never stores old copies of files
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()

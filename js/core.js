@@ -162,13 +162,20 @@ window.MM = window.MM || {};
   MM.registerTopic = (t) => { MM.TOPICS.push(t); MM.TOPIC[t.id] = t; };
 
   // Generate one question for a topic; retries a few times if a generator throws.
-  MM.generate = (topicId) => {
+  // Every question remembers which generator ("question type") made it, so a missed question can be
+  // retried later with new numbers, and Progress can show which types you haven't seen yet.
+  MM.genKey = (t, g) => g.name || '#' + t.gens.indexOf(g);
+  MM.genKeys = (topicId) => { const t = MM.TOPIC[topicId]; return [...new Set(t.gens.map((g) => MM.genKey(t, g)))]; };
+  // only: optional list of generator keys to choose from (falls back to any generator if none match)
+  MM.generate = (topicId, only) => {
     const t = MM.TOPIC[topicId];
+    const pool = only && only.length ? t.gens.filter((g) => only.includes(MM.genKey(t, g))) : [];
+    const gens = pool.length ? pool : t.gens;
     for (let i = 0; i < 8; i++) {
       try {
-        const g = MM.pick(t.gens);
+        const g = MM.pick(gens);
         const q = g();
-        if (q) { q.topic = topicId; return q; }
+        if (q) { q.topic = topicId; q.gen = MM.genKey(t, g); return q; }
       } catch (e) { if (i === 7) throw e; }
     }
     return null;

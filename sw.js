@@ -1,5 +1,5 @@
 // Offline cache for Medical Math Prep. VERSION changes whenever any file changes, which replaces the old cache.
-const VERSION = '52c84a1dcc0e';
+const VERSION = 'fb46e9fa88c9';
 const CACHE = 'medical-math-' + VERSION;
 const FILES = [
   './',

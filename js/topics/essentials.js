@@ -1,4 +1,4 @@
-/* Mathematical essentials — arithmetic, Roman numerals, estimating/algebra, angles, standard deviation */
+/* Mathematical essentials; arithmetic, Roman numerals, estimating/algebra, angles, standard deviation */
 (function (MM) {
   'use strict';
   const { int, pick, step, chance, shuffle, fmt, fmtR, roundTo, fracStr, reduce, numQ, textQ, explain, frac } = MM;
@@ -129,7 +129,7 @@
       explain: explain({ da: { factors: [[`${fmt(tabs)} tab`, 'dose'], [`${perDay} doses`, 'day'], `${days} days`], result: `${fmt(v)} tablets` }, rp: [`Doses per day = 24 hr ÷ ${q} hr = ${perDay}`, `Tablets per day = ${fmt(tabs)} × ${perDay} = ${fmt(tabs * perDay)}`, `${fmt(tabs * perDay)} tab : 1 day = x tab : ${days} days → x = <b>${fmt(v)}</b>`] }) });
   }
 
-  MM.registerTopic({ id: 'arith', name: 'Fractions, Decimals, Percents & Rounding', icon: '➗', category: 'essentials', sources: SRC_ARITH, gens: [fractionOps, fractionToDecimal, percents, percents, proportion, roundingDrill, decimalOps, courseTablets] });
+  MM.registerTopic({ id: 'arith', name: 'Fractions, Decimals, Percents & Rounding', category: 'essentials', sources: SRC_ARITH, gens: [fractionOps, fractionToDecimal, percents, percents, proportion, roundingDrill, decimalOps, courseTablets] });
 
   /* ================= 2. Roman numerals ================= */
   const ROM = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
@@ -176,7 +176,7 @@
     const r = toRoman(n);
     return numQ({ stem: `A prescription says “Disp #<b>${r}</b> capsules.” How many capsules should be dispensed?`, correct: n, noRound: true, format: (v) => fmt(Math.round(v)), wrongs: [r.split('').reduce((s, ch) => s + { I: 1, V: 5, X: 10, L: 50, C: 100 }[ch], 0), n + 10, n - 1, n + 1], source: 'Rewald Ch 2, 7', explain: explain({ steps: romSteps(n).concat([`Dispense <b>${n}</b> capsules.`]) }) });
   }
-  MM.registerTopic({ id: 'roman', name: 'Roman Numerals', icon: '🏛️', category: 'essentials', sources: SRC_ROM, gens: [arabicToRoman, romanToArabic, romanSS, romanArith, romanDisp] });
+  MM.registerTopic({ id: 'roman', name: 'Roman Numerals', category: 'essentials', sources: SRC_ROM, gens: [arabicToRoman, romanToArabic, romanSS, romanArith, romanDisp] });
 
   /* ================= 3. Estimating & solving for x ================= */
   const SRC_ALG = 'Simmers 13:2 · Rewald Ch 8';
@@ -199,7 +199,7 @@
     const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10;
     if (ra === 0 || rb === 0) return null;
     const v = ra * rb;
-    return numQ({ stem: `Estimate <b>${a} × ${b}</b> by first rounding each number to the nearest ten.`, correct: v, noRound: true, format: (x) => fmt(Math.round(x)), wrongs: [v / 10, v * 10, a * b === v ? v + 100 : a * b], source: 'Simmers 13:2 · Rewald Ch 8', explain: explain({ steps: [`Round: ${a} → ${ra}, ${b} → ${rb}.`, `${ra} × ${rb}: multiply ${ra / 10} × ${rb / 10} = ${(ra / 10) * (rb / 10)}, then add the two zeros → <b>${fmt(v)}</b>.`, `The exact answer (${fmt(a * b)}) should be close to the estimate — a good check for misplaced decimals.`] }) });
+    return numQ({ stem: `Estimate <b>${a} × ${b}</b> by first rounding each number to the nearest ten.`, correct: v, noRound: true, format: (x) => fmt(Math.round(x)), wrongs: [v / 10, v * 10, a * b === v ? v + 100 : a * b], source: 'Simmers 13:2 · Rewald Ch 8', explain: explain({ steps: [`Round: ${a} → ${ra}, ${b} → ${rb}.`, `${ra} × ${rb}: multiply ${ra / 10} × ${rb / 10} = ${(ra / 10) * (rb / 10)}, then add the two zeros → <b>${fmt(v)}</b>.`, `The exact answer (${fmt(a * b)}) should be close to the estimate, which is a good check for misplaced decimals.`] }) });
   }
   function average() {
     const n = int(4, 6);
@@ -225,7 +225,7 @@
     const v = tabs * (24 / q) * days;
     return numQ({ stem: `An order reads ${tabs * tab} mg every ${q} hours around the clock for ${days} days. Only ${tab}-mg tablets are available. How many tablets are needed in total?`, correct: v, noRound: true, format: (x) => fmt(Math.round(x)), unit: 'tablets', wrongs: [tabs * days, (24 / q) * days, tabs * q * days, v / 2], source: 'Rewald Ch 8', explain: explain({ da: { factors: [[`${tabs * tab} mg`, 'dose'], ['1 tab', `${tab} mg`], [`${24 / q} doses`, 'day'], `${days} days`], result: `${v} tablets` }, rp: [`${tab} mg : 1 tab = ${tabs * tab} mg : x → x = ${tabs} tablet(s) per dose`, `${tabs} × ${24 / q} doses/day × ${days} days = <b>${v}</b>`] }) });
   }
-  MM.registerTopic({ id: 'algebra', name: 'Estimating & Solving for x', icon: '🧮', category: 'essentials', sources: SRC_ALG, gens: [solveX, solveX, estimate, average, stockWord, maxDose] });
+  MM.registerTopic({ id: 'algebra', name: 'Estimating & Solving for x', category: 'essentials', sources: SRC_ALG, gens: [solveX, solveX, estimate, average, stockWord, maxDose] });
 
   /* ================= 4. Angles (Simmers 13:4) ================= */
   const ANG = [
@@ -249,7 +249,7 @@
     ['What do we call the real or imaginary flat surface that an angle is measured from?', 'The reference plane', ['The vertex', 'The protractor', 'The baseline vital']],
   ];
   const angleGens = [() => { const [s, c, w] = pick(ANG); return textQ({ stem: s, correct: c, wrongs: w, source: 'Simmers 13:4', noRound: true, explain: explain({ steps: [`<b>${c}</b>.`, 'Injection angles (skin = reference plane): IM 90°, SUBCU 45°, IV 25°, ID 10°–15°. Flat = 0°, perpendicular = 90°, half circle = 180°, full circle = 360°.'] }) }); }];
-  MM.registerTopic({ id: 'angles', name: 'Angles', icon: '📐', category: 'essentials', sources: 'Simmers 13:4', gens: angleGens });
+  MM.registerTopic({ id: 'angles', name: 'Angles', category: 'essentials', sources: 'Simmers 13:4', gens: angleGens });
 
   /* ================= 5. Standard deviation (official HOSA formula sheet) ================= */
   const SRC_SD = 'HOSA Reference Materials Summary (official formula sheet)';
@@ -291,5 +291,5 @@
     const sd = Math.sqrt(variance);
     return numQ({ stem: `A set of lab values has a sample variance of <b>${fmt(variance)}</b>. What is the standard deviation?`, correct: sd, places: 1, wrongs: [variance / 2, variance * variance, variance], source: SRC_SD, explain: explain({ steps: ['Standard deviation is the square root of the variance.', `√${fmt(variance)} = <b>${fmt(sd)}</b>`] }) });
   }
-  MM.registerTopic({ id: 'stats', name: 'Standard Deviation', icon: '📊', category: 'essentials', sources: SRC_SD, gens: [sdQ, sdQ, meanQ, varianceQ] });
+  MM.registerTopic({ id: 'stats', name: 'Standard Deviation', category: 'essentials', sources: SRC_SD, gens: [sdQ, sdQ, meanQ, varianceQ] });
 })(window.MM);

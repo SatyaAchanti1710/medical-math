@@ -1,4 +1,4 @@
-/* Dilutions, solutions & concentrations — percent/ratio strength, dilutions, alligation, compounding, mEq */
+/* Dilutions, solutions & concentrations; percent/ratio strength, dilutions, alligation, compounding, mEq */
 (function (MM) {
   'use strict';
   const { int, pick, chance, fmt, fmtR, numQ, textQ, explain } = MM;
@@ -86,7 +86,7 @@
     const v = k ? (p / 100) * rate : (p / 100) * rate * 24;
     return numQ({ stem: `D${p}W is infusing at ${rate} mL/hr. How many grams of dextrose does the patient receive ${k ? 'per hour' : 'in 24 hours'}?`, correct: v, places: 1, unit: 'g', wrongs: [p * rate, (p / 100) * rate * (k ? 24 : 1), (p / 1000) * rate * (k ? 1 : 24)], source: 'Rewald Ch 11', explain: explain({ steps: [`D${p}W = ${p}% dextrose = ${p} g per 100 mL.`, k ? `${rate} mL × ${p}/100 = ${fmt(v)} g/hr → <b>${fmtR(v, 1)} g/hr</b>` : `${rate} mL/hr × 24 hr = ${rate * 24} mL → × ${p}/100 = <b>${fmtR(v, 1)} g</b>`] }) });
   }
-  MM.registerTopic({ id: 'percent', name: 'Percent & Ratio Strength, Dilutions, Alligation', icon: '🧪', category: 'solutions', sources: SRC_P, gens: [gramsInSolution, gramsInSolution, percentFromAmount, mgMlPercent, ratioStrength, dilution, dilution, alligationAlt, alligationMed, wwvv, dextroseRate] });
+  MM.registerTopic({ id: 'percent', name: 'Percent & Ratio Strength, Dilutions, Alligation', category: 'solutions', sources: SRC_P, gens: [gramsInSolution, gramsInSolution, percentFromAmount, mgMlPercent, ratioStrength, dilution, dilution, alligationAlt, alligationMed, wwvv, dextroseRate] });
 
   /* ================= Compounding ================= */
   const SRC_C = 'Rewald Ch 12';
@@ -129,7 +129,7 @@
     if (!Number.isInteger(Math.round(v * 100) / 100)) return null;
     return numQ({ stem: `A pharmacy compounds ${total} mL of an oral suspension at ${conc[0]} mg/${conc[1] === 1 ? 'mL' : conc[1] + ' mL'} using ${cap}-mg capsules. How many capsules are needed?`, correct: v, places: 0, unit: 'capsules', wrongs: [(conc[0] * total) / cap, drug / 100, v * 2], source: SRC_C, explain: explain({ steps: [`Total drug = ${conc[0]} mg/${conc[1]} mL × ${total} mL = ${fmt(drug)} mg.`, `${fmt(drug)} mg ÷ ${cap} mg per capsule = <b>${fmt(v)} capsules</b>`] }) });
   }
-  MM.registerTopic({ id: 'compound', name: 'Compounding & Formulas', icon: '⚗️', category: 'solutions', sources: SRC_C, gens: [scaleFormula, scaleFormula, qsAd, mwq, pctError, batch] });
+  MM.registerTopic({ id: 'compound', name: 'Compounding & Formulas', category: 'solutions', sources: SRC_C, gens: [scaleFormula, scaleFormula, qsAd, mwq, pctError, batch] });
 
   /* ================= Electrolytes (mEq) ================= */
   const SRC_E = 'Rewald Ch 13 · Craig Sec 3';
@@ -164,5 +164,5 @@
     const g = 0.009 * V; const v = (g * 1000) / 58.5;
     return numQ({ stem: `How many mEq of sodium are in ${V} mL of 0.9% sodium chloride (normal saline)? (NaCl: 1 mEq = 58.5 mg.)`, correct: v, places: 1, unit: 'mEq', wrongs: [g, (g * 1000) / 23, (0.9 * V * 1000) / 58.5 / 10, v * 2], source: 'Rewald Ch 11, 13', explain: explain({ steps: [`0.9% = 0.9 g per 100 mL → ${V} mL contains ${fmt(g)} g = ${fmt(g * 1000)} mg NaCl.`, `${fmt(g * 1000)} ÷ 58.5 = <b>${fmtR(v, 1)} mEq</b>`] }) });
   }
-  MM.registerTopic({ id: 'meq', name: 'Electrolytes (mEq)', icon: '⚡', category: 'solutions', sources: SRC_E, gens: [mEqToG, gToMEq, kclVial, kclVial, mEqHr, nsSodium] });
+  MM.registerTopic({ id: 'meq', name: 'Electrolytes (mEq)', category: 'solutions', sources: SRC_E, gens: [mEqToG, gToMEq, kclVial, kclVial, mEqHr, nsSodium] });
 })(window.MM);

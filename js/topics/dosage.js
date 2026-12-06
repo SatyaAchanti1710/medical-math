@@ -1,4 +1,4 @@
-/* Drug dosages & IV solutions — prescriptions/abbreviations, oral, injections, weight-based/BSA, IV rates, critical-care drips */
+/* Drug dosages & IV solutions; prescriptions/abbreviations, oral, injections, weight-based/BSA, IV rates, critical-care drips */
 (function (MM) {
   'use strict';
   const { int, pick, step, chance, shuffle, fmt, fmtR, roundTo, numQ, textQ, explain, K } = MM;
@@ -73,7 +73,7 @@
     if (chance(0.5)) {
       const n = pick([1, 2]); const [fr, per] = pick(FREQ_N.slice(0, 7)); const qty = pick([30, 45, 60, 90, 100, 120]);
       const v = qty / (n * per);
-      return numQ({ stem: `A patient receives #${qty} tablets with directions “${n === 1 ? 'i' : 'ii'} tab p.o. ${fr.replace(/\.$/, '')}.” How many days will the supply last? (Whole days only — round down.)`, correct: v, places: 0, mode: 'down', roundOverride: '', unit: 'days', wrongs: [qty / per, qty / n, qty * n / per, v + 1], source: 'Rewald Ch 7', explain: explain({ steps: [`Tablets per day = ${n} × ${per} = ${n * per}.`, `${qty} ÷ ${n * per} = ${fmt(v, 2)} → <b>${Math.floor(v)} days</b> (a partial day cannot be counted).`] }) });
+      return numQ({ stem: `A patient receives #${qty} tablets with directions “${n === 1 ? 'i' : 'ii'} tab p.o. ${fr.replace(/\.$/, '')}.” How many days will the supply last? (Whole days only; round down.)`, correct: v, places: 0, mode: 'down', roundOverride: '', unit: 'days', wrongs: [qty / per, qty / n, qty * n / per, v + 1], source: 'Rewald Ch 7', explain: explain({ steps: [`Tablets per day = ${n} × ${per} = ${n * per}.`, `${qty} ÷ ${n * per} = ${fmt(v, 2)} → <b>${Math.floor(v)} days</b> (a partial day cannot be counted).`] }) });
     }
     const mL = pick([100, 150, 200, 240, 480]); const tsp = pick([1, 2, 1.5]); const [fr, per] = pick(FREQ_N.slice(0, 3));
     const v = mL / (tsp * 5 * per);
@@ -105,7 +105,7 @@
     const [fr, per] = pick([['q4h', 6], ['q6h', 4], ['q8h', 3], ['q12h', 2], ['q3h', 8], ['q2h', 12], ['t.i.d.', 3], ['q.i.d.', 4]]);
     return numQ({ stem: `How many doses per day are given for an order written <b>${fr}</b> (around the clock)?`, correct: per, noRound: true, format: (x) => fmt(Math.round(x)), unit: 'doses', wrongs: [per + 1, per - 1, per * 2, fr.startsWith('q') ? Number(fr.replace(/\D/g, '')) : per + 2], source: 'Rewald Ch 7', explain: explain({ steps: [fr.startsWith('q') ? `24 hours ÷ ${fr.replace(/\D/g, '')} hours = <b>${per}</b> doses.` : `${fr} = <b>${per}</b> times a day.`] }) });
   }
-  MM.registerTopic({ id: 'rx', name: 'Abbreviations & Prescriptions', icon: '📝', category: 'dosage', sources: SRC_RX, gens: [abbrevMeaning, abbrevMeaning, doNotUse, sig, quantity, quantity, daysSupply, dea, dosesPerDay] });
+  MM.registerTopic({ id: 'rx', name: 'Abbreviations & Prescriptions', category: 'dosage', sources: SRC_RX, gens: [abbrevMeaning, abbrevMeaning, doNotUse, sig, quantity, quantity, daysSupply, dea, dosesPerDay] });
 
   /* ================= Oral doses ================= */
   const SRC_ORAL = 'Craig Ch 4 · Rewald Ch 9–10';
@@ -125,7 +125,7 @@
     const [gr, grStr] = pick([[10, 'x'], [5, 'v'], [1, 'i'], [0.5, 'ss']]);
     const S = book.f === 65 ? pick([325, 65, 32.5]) : pick([300, 60, 30, 325]);
     const v = (gr * book.f) / S;
-    return numQ({ stem: `Order: aspirin gr ${grStr} p.o. Available: ${fmt(S)}-mg tablets. How many tablets? (Use 1 gr = ${book.f} mg.)`, correct: v, places: 1, unit: 'tablet(s)', wrongs: [gr / S, (gr * (book.f === 60 ? 65 : 60)) / S, S / (gr * book.f), v * 2], source: book.src, explain: explain({ da: { factors: [`${fmt(gr)} gr`, [`${book.f} mg`, '1 gr'], ['1 tab', `${fmt(S)} mg`]], result: `${fmtR(v, 1)} tab` }, rp: [`gr ${grStr} = ${fmt(gr)} × ${book.f} = ${fmt(gr * book.f)} mg`, `${fmt(S)} mg : 1 tab = ${fmt(gr * book.f)} mg : x → x = <b>${fmtR(v, 1)}</b>`], note: 'If the answer is not a whole or half tablet (e.g., 1.8), a nurse would give the nearest measurable amount — Craig rounds 1.8 caplets to 2.' }) });
+    return numQ({ stem: `Order: aspirin gr ${grStr} p.o. Available: ${fmt(S)}-mg tablets. How many tablets? (Use 1 gr = ${book.f} mg.)`, correct: v, places: 1, unit: 'tablet(s)', wrongs: [gr / S, (gr * (book.f === 60 ? 65 : 60)) / S, S / (gr * book.f), v * 2], source: book.src, explain: explain({ da: { factors: [`${fmt(gr)} gr`, [`${book.f} mg`, '1 gr'], ['1 tab', `${fmt(S)} mg`]], result: `${fmtR(v, 1)} tab` }, rp: [`gr ${grStr} = ${fmt(gr)} × ${book.f} = ${fmt(gr * book.f)} mg`, `${fmt(S)} mg : 1 tab = ${fmt(gr * book.f)} mg : x → x = <b>${fmtR(v, 1)}</b>`], note: 'If the answer is not a whole or half tablet (e.g., 1.8), a nurse would give the nearest measurable amount; Craig rounds 1.8 caplets to 2.' }) });
   }
   const LIQ = [['amoxicillin', 125, 5], ['amoxicillin', 250, 5], ['amoxicillin', 400, 5], ['acetaminophen', 160, 5], ['ibuprofen', 100, 5], ['cephalexin', 250, 5], ['furosemide', 10, 1], ['prednisolone', 15, 5], ['phenytoin', 125, 5], ['cetirizine', 5, 5], ['potassium chloride', 20, 15], ['erythromycin', 200, 5], ['lactulose', 10, 15]];
   function liquid() {
@@ -149,7 +149,7 @@
     return numQ({ stem: `Order: ${drug} ${inG ? fmt(daily / 1000) + ' g' : fmt(daily) + ' mg'} per day p.o. in ${n} divided doses. Available: ${S}-mg ${per === 0.5 ? 'scored tablets' : 'tablets'}. How many tablets per dose?`, correct: per, noRound: true, format: (x) => fmt(x), unit: 'tablet(s)', wrongs: [per * n, daily / S, per * 2, (daily / S) / (n + 1)], source: 'Craig Sec 2 · Craig Ch 6',
       explain: explain({ da: { factors: [inG ? `${fmt(daily / 1000)} g` : `${fmt(daily)} mg`].concat(inG ? [['1000 mg', '1 g']] : []).concat([['1 day', `${n} doses`], ['1 tab', `${S} mg`]]), result: `${fmt(per)} tab/dose` }, rp: [`mg per dose = ${fmt(daily)} ÷ ${n} = ${fmt(daily / n)} mg`, `${S} mg : 1 tab = ${fmt(daily / n)} mg : x → x = <b>${fmt(per)}</b>`] }) });
   }
-  MM.registerTopic({ id: 'oral', name: 'Oral Doses: Tablets & Liquids', icon: '💊', category: 'dosage', sources: SRC_ORAL, gens: [tabletsSame, tabletsSame, tabletsConvert, tabletsConvert, liquid, liquid, liquid, divided] });
+  MM.registerTopic({ id: 'oral', name: 'Oral Doses: Tablets & Liquids', category: 'dosage', sources: SRC_ORAL, gens: [tabletsSame, tabletsSame, tabletsConvert, tabletsConvert, liquid, liquid, liquid, divided] });
 
   /* ================= Injections, units & reconstitution ================= */
   const SRC_INJ = 'Craig Ch 4–5 · Rewald Ch 10, 13';
@@ -165,7 +165,7 @@
   function injMcg() {
     const [drug, Cmg, dose] = pick([['naloxone', 0.4, 100], ['naloxone', 0.4, 200], ['glycopyrrolate', 0.2, 100], ['atropine', 0.4, 300], ['fentanyl', 0.05, 25], ['fentanyl', 0.05, 75], ['digoxin', 0.25, 125]]);
     const v = dose / (Cmg * 1000);
-    return numQ({ stem: `Order: ${drug} ${dose} mcg IV. Available: ${drug} ${fmt(Cmg)} mg/mL. How many mL?`, correct: v, places: 2, unit: 'mL', wrongs: [dose / Cmg, v * 10, v / 10, Cmg * 1000 / dose], source: 'Craig Ch 4 · Craig Sec 3', explain: explain({ da: { factors: [`${dose} mcg`, ['1 mg', '1000 mcg'], ['1 mL', `${fmt(Cmg)} mg`]], result: `${fmtR(v, 2)} mL` }, rp: [`Convert: ${dose} mcg = ${fmt(dose / 1000)} mg`, `${fmt(Cmg)} mg : 1 mL = ${fmt(dose / 1000)} mg : x → x = <b>${fmtR(v, 2)} mL</b>`], note: 'Watch the units: order in mcg, label in mg — convert first (×/÷ 1,000).' }) });
+    return numQ({ stem: `Order: ${drug} ${dose} mcg IV. Available: ${drug} ${fmt(Cmg)} mg/mL. How many mL?`, correct: v, places: 2, unit: 'mL', wrongs: [dose / Cmg, v * 10, v / 10, Cmg * 1000 / dose], source: 'Craig Ch 4 · Craig Sec 3', explain: explain({ da: { factors: [`${dose} mcg`, ['1 mg', '1000 mcg'], ['1 mL', `${fmt(Cmg)} mg`]], result: `${fmtR(v, 2)} mL` }, rp: [`Convert: ${dose} mcg = ${fmt(dose / 1000)} mg`, `${fmt(Cmg)} mg : 1 mL = ${fmt(dose / 1000)} mg : x → x = <b>${fmtR(v, 2)} mL</b>`], note: 'Watch the units: order in mcg, label in mg; convert first (×/÷ 1,000).' }) });
   }
   function heparinSQ() {
     const C = pick([5000, 10000]);
@@ -201,7 +201,7 @@
     const v = disp;
     return numQ({ stem: `A powdered antibiotic is reconstituted by adding ${fmt(added)} mL of diluent. The final volume of the suspension is ${final} mL. What is the powder volume (displacement)?`, correct: v, places: 1, unit: 'mL', wrongs: [final + added, added, final, final / added], source: 'Rewald Ch 13', explain: explain({ steps: ['Powder volume (displacement) = final volume − diluent added.', `${final} − ${fmt(added)} = <b>${fmtR(v, 1)} mL</b>`] }) });
   }
-  MM.registerTopic({ id: 'inject', name: 'Injections, Units & Reconstitution', icon: '💉', category: 'dosage', sources: SRC_INJ, gens: [injMl, injMl, injMcg, heparinSQ, insulin, reconst, reconst, displacement] });
+  MM.registerTopic({ id: 'inject', name: 'Injections, Units & Reconstitution', category: 'dosage', sources: SRC_INJ, gens: [injMl, injMl, injMcg, heparinSQ, insulin, reconst, reconst, displacement] });
 
   /* ================= Weight-based, divided, safe-dose & BSA ================= */
   const SRC_WT = 'Craig Ch 5–6 · Rewald Ch 10';
@@ -216,7 +216,7 @@
     const places = v < 10 ? 1 : 0;
     const mode = child ? 'down' : 'nearest';
     return numQ({ stem: `Order: ${drug} ${fmt(r)} ${unit}/kg ${child ? 'for a child' : 'for a patient'} weighing <b>${lb} lb</b>. How many ${unit} should be given?`, correct: v, places, mode, unit, wrongs: [r * lb, r * lb * K.LB_PER_KG, v * 2, r * Math.round(kg) + (places ? 0.6 : 3)], source: SRC_WT,
-      explain: explain({ da: { factors: [[`${fmt(r)} ${unit}`, 'kg'], ['1 kg', '2.2 lb'], `${lb} lb`], result: `${fmt(v, 3)} ${unit}` }, rp: [`2.2 lb : 1 kg = ${lb} lb : x kg → ${fmt(kg, 3)} kg`, `${fmt(r)} ${unit} : 1 kg = x : ${fmt(kg, 3)} kg → x = ${fmt(v, 3)}`, `${child ? 'Pediatric dose → round DOWN' : 'Round'}: <b>${fmtR(v, places, mode)} ${unit}</b>`], note: 'Round only the final answer — keep the full kg value in the calculation.' }) });
+      explain: explain({ da: { factors: [[`${fmt(r)} ${unit}`, 'kg'], ['1 kg', '2.2 lb'], `${lb} lb`], result: `${fmt(v, 3)} ${unit}` }, rp: [`2.2 lb : 1 kg = ${lb} lb : x kg → ${fmt(kg, 3)} kg`, `${fmt(r)} ${unit} : 1 kg = x : ${fmt(kg, 3)} kg → x = ${fmt(v, 3)}`, `${child ? 'Pediatric dose → round DOWN' : 'Round'}: <b>${fmtR(v, places, mode)} ${unit}</b>`], note: 'Round only the final answer; keep the full kg value in the calculation.' }) });
   }
   function mgPerKgMl() {
     const lb = childLb(); const kg = lb / K.LB_PER_KG;
@@ -232,7 +232,7 @@
     const v = (r * kg) / n;
     const places = v < 20 ? 1 : 0;
     return numQ({ stem: `Order: ${drug} ${r} mg/kg/day ${fr} for a child weighing <b>${lb} lb</b>. How many mg per dose?`, correct: v, places, mode: 'down', unit: 'mg/dose', wrongs: [r * kg, (r * lb) / n, (r * kg) / (n + 1), (r * kg * n)], source: 'Craig Ch 6 · Rewald Ch 10',
-      explain: explain({ da: { factors: [[`${r} mg`, 'kg·day'], ['1 kg', '2.2 lb'], `${lb} lb`, ['1 day', `${n} doses`]], result: `${fmt(v, 3)} mg/dose` }, rp: [`${lb} lb ÷ 2.2 = ${fmt(kg, 3)} kg`, `Daily: ${r} × ${fmt(kg, 3)} = ${fmt(r * kg, 3)} mg/day`, `Per dose: ÷ ${n} = ${fmt(v, 3)} → round DOWN: <b>${fmtR(v, places, 'down')} mg</b>`], note: '“mg/kg/day” is the TOTAL for the day — divide by the number of doses. ' }) });
+      explain: explain({ da: { factors: [[`${r} mg`, 'kg·day'], ['1 kg', '2.2 lb'], `${lb} lb`, ['1 day', `${n} doses`]], result: `${fmt(v, 3)} mg/dose` }, rp: [`${lb} lb ÷ 2.2 = ${fmt(kg, 3)} kg`, `Daily: ${r} × ${fmt(kg, 3)} = ${fmt(r * kg, 3)} mg/day`, `Per dose: ÷ ${n} = ${fmt(v, 3)} → round DOWN: <b>${fmtR(v, places, 'down')} mg</b>`], note: '“mg/kg/day” is the TOTAL for the day; divide by the number of doses. ' }) });
   }
   function safeDose() {
     const lb = childLb(); const kg = lb / K.LB_PER_KG;
@@ -243,9 +243,9 @@
     const dose = Math.max(5, Math.round((target * kg) / n / 5) * 5);
     const mgkgday = (dose * n) / kg;
     const realStatus = mgkgday > hi ? 'high' : mgkgday < lo ? 'low' : 'safe';
-    const txt = { safe: 'Safe — within the recommended range', high: 'Not safe — exceeds the maximum (overdose)', low: 'Not safe — below the minimum (underdose)' };
+    const txt = { safe: 'Safe: within the recommended range', high: 'Not safe: exceeds the maximum (overdose)', low: 'Not safe: below the minimum (underdose)' };
     return textQ({ stem: `A child weighs <b>${lb} lb</b>. Order: ${dose} mg p.o. ${fr}. The recommended range is ${lo}–${hi} mg/kg/day. Is the order safe?`, correct: txt[realStatus], wrongs: Object.values(txt).filter((t) => t !== txt[realStatus]).concat(['Cannot be determined without the child’s height']), source: 'Craig Ch 6 · Craig Sec 3', noRound: true,
-      explain: explain({ steps: [`Weight: ${lb} ÷ 2.2 = ${fmt(kg, 2)} kg.`, `Safe range per day: ${lo} × ${fmt(kg, 2)} = ${fmt(lo * kg, 1)} mg to ${hi} × ${fmt(kg, 2)} = ${fmt(hi * kg, 1)} mg.`, `Ordered per day: ${dose} mg × ${n} doses = ${dose * n} mg (= ${fmt(mgkgday, 1)} mg/kg/day).`, `<b>${txt[realStatus]}</b>.`], note: 'Compare a DAILY total with a DAILY range — not a single dose with a daily range.' }) });
+      explain: explain({ steps: [`Weight: ${lb} ÷ 2.2 = ${fmt(kg, 2)} kg.`, `Safe range per day: ${lo} × ${fmt(kg, 2)} = ${fmt(lo * kg, 1)} mg to ${hi} × ${fmt(kg, 2)} = ${fmt(hi * kg, 1)} mg.`, `Ordered per day: ${dose} mg × ${n} doses = ${dose * n} mg (= ${fmt(mgkgday, 1)} mg/kg/day).`, `<b>${txt[realStatus]}</b>.`], note: 'Compare a DAILY total with a DAILY range, not a single dose with a daily range.' }) });
   }
   function bsaMetric() {
     const child = chance(0.4);
@@ -267,9 +267,9 @@
     const v = r * bsa;
     const places = v < 10 ? 1 : 0;
     return numQ({ stem: `Order: ${drug} ${fmt(r)} mg/m². The patient is ${cm} cm tall and weighs ${kg} kg. Using BSA = √[cm × kg ÷ 3,600], what dose in mg should be given?`, correct: v, places, unit: 'mg', wrongs: [r * (cm * kg) / 3600, r * Math.sqrt((cm * kg) / 3131), r * kg, r / bsa], source: 'Rewald Ch 10 · HOSA formula sheet',
-      explain: explain({ steps: [`BSA = √(${cm} × ${kg} ÷ 3,600) = ${fmt(bsa, 4)} m² (keep all digits — round only at the end).`, `Dose = ${fmt(r)} mg/m² × ${fmt(bsa, 4)} m² = ${fmt(v, 4)}`, `<b>${fmtR(v, places)} mg</b>`] }) });
+      explain: explain({ steps: [`BSA = √(${cm} × ${kg} ÷ 3,600) = ${fmt(bsa, 4)} m² (keep all digits; round only at the end).`, `Dose = ${fmt(r)} mg/m² × ${fmt(bsa, 4)} m² = ${fmt(v, 4)}`, `<b>${fmtR(v, places)} mg</b>`] }) });
   }
-  MM.registerTopic({ id: 'weight', name: 'Weight-Based, Safe-Dose & BSA', icon: '⚖️', category: 'dosage', sources: SRC_WT + ' · HOSA formula sheet', gens: [mgPerKg, mgPerKg, mgPerKgMl, mgPerKgMl, perDay, perDay, safeDose, bsaMetric, bsaEnglish, bsaDose] });
+  MM.registerTopic({ id: 'weight', name: 'Weight-Based, Safe-Dose & BSA', category: 'dosage', sources: SRC_WT + ' · HOSA formula sheet', gens: [mgPerKg, mgPerKg, mgPerKgMl, mgPerKgMl, perDay, perDay, safeDose, bsaMetric, bsaEnglish, bsaDose] });
 
   /* ================= IV rates ================= */
   const SRC_IV = 'Craig Ch 5 · Rewald Ch 13';
@@ -340,7 +340,7 @@
     const v = (gtt / df) * 60;
     return numQ({ stem: `A gravity IV is running at ${gtt} gtts/min with a ${df} gtts/mL set. What is the rate in mL/hr?`, correct: v, places: 0, unit: 'mL/hr', wrongs: [gtt * df / 60, gtt / df, gtt * 60 * df / 100, v / 2], source: 'Rewald Ch 13 · Craig Ch 5', explain: explain({ da: { factors: [[`${gtt} gtts`, 'min'], ['1 mL', `${df} gtts`], ['60 min', '1 hr']], result: `${fmtR(v, 0)} mL/hr` }, rp: [`${df} gtts : 1 mL = ${gtt} gtts : x → ${fmt(gtt / df, 4)} mL/min`, `× 60 = <b>${fmtR(v, 0)} mL/hr</b>`] }) });
   }
-  MM.registerTopic({ id: 'iv', name: 'IV Flow Rates & Infusion Time', icon: '💧', category: 'dosage', sources: SRC_IV, gens: [mlHr, mlHr, gttMin, gttMin, infTime, endTimeGtt, unitsHr, mgHr, gttToMlHr] });
+  MM.registerTopic({ id: 'iv', name: 'IV Flow Rates & Infusion Time', category: 'dosage', sources: SRC_IV, gens: [mlHr, mlHr, gttMin, gttMin, infTime, endTimeGtt, unitsHr, mgHr, gttToMlHr] });
 
   /* ================= Critical-care drips ================= */
   const SRC_CC = 'Craig Ch 6 · Craig Sec 2, 4 · Rewald Ch 13';
@@ -351,7 +351,7 @@
     const v = (r * kg * 60 * V) / (A * 1000);
     return numQ({ stem: `Order: ${drug} ${fmt(r)} mcg/kg/min IV. The patient weighs <b>${w} ${lbGiven ? 'lb' : 'kg'}</b>. Available: ${drug} ${fmt(A)} mg in ${V} mL. Set the pump at how many mL/hr?`, correct: v, places: 1, unit: 'mL/hr', wrongs: [(r * kg * V) / (A * 1000), (r * w * 60 * V) / (A * 1000) === v ? v * 2.2 : (r * w * 60 * V) / (A * 1000), (r * kg * 60 * V) / A, (r * kg * 60 * V) / (A * 1000) * 2.2 * 2.2], source: SRC_CC,
       explain: explain({ da: { factors: [[`${fmt(r)} mcg`, 'kg·min']].concat(lbGiven ? [['1 kg', '2.2 lb'], `${w} lb`] : [`${w} kg`]).concat([['60 min', '1 hr'], ['1 mg', '1000 mcg'], [`${V} mL`, `${fmt(A)} mg`]]), result: `${fmt(v, 3)} mL/hr` },
-        rp: [lbGiven ? `Weight: ${w} ÷ 2.2 = ${fmt(kg, 3)} kg` : `Weight: ${w} kg`, `mcg/min = ${fmt(r)} × ${fmt(kg, 3)} = ${fmt(r * kg, 3)}; mcg/hr = × 60 = ${fmt(r * kg * 60, 2)}`, `mg/hr = ÷ 1,000 = ${fmt((r * kg * 60) / 1000, 4)}`, `${fmt(A)} mg : ${V} mL = ${fmt((r * kg * 60) / 1000, 4)} mg : x mL → x = <b>${fmtR(v, 1)} mL/hr</b>`], note: 'Critical-care pumps accept decimals — Craig leaves these to the tenth.' }) });
+        rp: [lbGiven ? `Weight: ${w} ÷ 2.2 = ${fmt(kg, 3)} kg` : `Weight: ${w} kg`, `mcg/min = ${fmt(r)} × ${fmt(kg, 3)} = ${fmt(r * kg, 3)}; mcg/hr = × 60 = ${fmt(r * kg * 60, 2)}`, `mg/hr = ÷ 1,000 = ${fmt((r * kg * 60) / 1000, 4)}`, `${fmt(A)} mg : ${V} mL = ${fmt((r * kg * 60) / 1000, 4)} mg : x mL → x = <b>${fmtR(v, 1)} mL/hr</b>`], note: 'Critical-care pumps accept decimals; Craig leaves these to the tenth.' }) });
   }
   function reverseMcg() {
     const [drug, A, V] = pick(DRIPS); const kg = int(55, 110); const ml = pick([5, 6, 8, 9, 10, 12, 15, 18, 20, 25]);
@@ -373,5 +373,5 @@
     return numQ({ stem: `Order: ${drug} ${r} mg/min IV. Available: ${fmt(A / 1000)} g in ${V} mL D5W. How many mL/hr?`, correct: v, places: 0, unit: 'mL/hr', wrongs: [(r * V) / A, (r * 60 * V) / (A / 1000), (r * 60 * V) / A / 60 * 100, v / 2], source: 'Craig Ch 6 · Craig Sec 4',
       explain: explain({ da: { factors: [[`${r} mg`, 'min'], ['60 min', '1 hr'], [`${V} mL`, `${fmt(A / 1000)} g`], ['1 g', '1000 mg']], result: `${fmtR(v, 0)} mL/hr` }, rp: [`${fmt(A / 1000)} g = ${fmt(A)} mg; ${fmt(A)} mg ÷ ${V} mL = ${fmt(A / V)} mg/mL`, `${r} mg/min × 60 = ${r * 60} mg/hr`, `${fmt(A / V)} mg : 1 mL = ${r * 60} mg : x → x = <b>${fmtR(v, 0)} mL/hr</b>`] }) });
   }
-  MM.registerTopic({ id: 'drips', name: 'Critical-Care Drips (mcg/kg/min)', icon: '🫀', category: 'dosage', sources: SRC_CC, gens: [mcgKgMin, mcgKgMin, reverseMcg, mcgMin, mgMin] });
+  MM.registerTopic({ id: 'drips', name: 'Critical-Care Drips (mcg/kg/min)', category: 'dosage', sources: SRC_CC, gens: [mcgKgMin, mcgKgMin, reverseMcg, mcgMin, mgMin] });
 })(window.MM);

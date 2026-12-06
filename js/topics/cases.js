@@ -8,7 +8,7 @@
   const whichCalc = (orders, calcIdx) => {
     const correct = orders[calcIdx];
     const nonCalc = orders.filter((_, i) => !orders.calcSet.has(i)).concat(['Notify the provider if heart rate is below 60', 'Head of bed elevated 30°']);
-    return textQ({ stem: 'Which one of these orders requires a dosage calculation before it can be carried out?', correct, wrongs: nonCalc, source: SRC, noRound: true, explain: explain({ steps: [`<b>${correct}</b> — the ordered amount is not the same as what is on hand, so you must calculate.`, 'Orders like vital signs, oxygen, diet or activity are carried out as written.'] }) });
+    return textQ({ stem: 'Which one of these orders requires a dosage calculation before it can be carried out?', correct, wrongs: nonCalc, source: SRC, noRound: true, explain: explain({ steps: [`<b>${correct}</b>: the ordered amount is not the same as what is on hand, so you must calculate.`, 'Orders like vital signs, oxygen, diet or activity are carried out as written.'] }) });
   };
 
   function pediatric() {
@@ -95,5 +95,5 @@
     return { isCase: true, title: 'Total hip replacement', scenario: `A 68-year-old is recovering after a right total hip replacement. Post-op orders:${orderList(orders)}`, parts, source: SRC };
   }
 
-  MM.registerTopic({ id: 'cases', name: 'Case Studies', icon: '🩺', category: 'dosage', practiceOnly: true, sources: SRC, gens: [pediatric, chf, dvt, icu, postop] });
+  MM.registerTopic({ id: 'cases', name: 'Case Studies', category: 'dosage', practiceOnly: true, sources: SRC, gens: [pediatric, chf, dvt, icu, postop] });
 })(window.MM);

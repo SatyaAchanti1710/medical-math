@@ -1,4 +1,4 @@
-/* Medical Math Prep — UI: home, topic practice (playful), mock exam (clean), progress dashboard (playful) */
+/* Medical Math Prep UI: home, topic practice, mock exam, progress */
 (function (MM) {
   'use strict';
   const S = MM.store;
@@ -21,10 +21,6 @@
 
   /* ---------------- chrome ---------------- */
   function setMode(mode) { document.body.className = 'mode-' + mode; }
-  function updateChip() {
-    const L = S.level();
-    document.getElementById('xpChip').innerHTML = `<b>Lv ${L.lvl}</b> · ${L.xp.toLocaleString()} XP`;
-  }
   function setNav(key) { document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === key)); }
   function toast(html, kind = '') {
     const t = document.createElement('div');
@@ -33,7 +29,6 @@
     setTimeout(() => t.classList.add('out'), 3200);
     setTimeout(() => t.remove(), 3800);
   }
-  const badgeToasts = (list) => list.forEach((b) => toast(`<span class="toast-ico">${b.icon}</span><div><b>Badge unlocked: ${b.name}</b><br>${b.desc}</div>`, 'badge'));
 
   /* ---------------- explanation block ---------------- */
   function explainHTML(q) {
@@ -42,53 +37,58 @@
     if (ex.da) blocks.push(`<div class="ex-col"><h4>Dimensional analysis</h4>${ex.da}</div>`);
     if (ex.rp && ex.rp.length) blocks.push(`<div class="ex-col"><h4>Ratio &amp; proportion</h4><ol class="rp">${ex.rp.map((l) => `<li>${l}</li>`).join('')}</ol></div>`);
     if (ex.steps && ex.steps.length) blocks.push(`<div class="ex-col"><h4>${blocks.length ? 'Steps' : 'Explanation'}</h4><ol class="rp">${ex.steps.map((l) => `<li>${l}</li>`).join('')}</ol></div>`);
-    return `<div class="explain"><div class="ex-grid">${blocks.join('')}</div>${ex.note ? `<p class="ex-note">💡 ${ex.note}</p>` : ''}<p class="ex-src">Based on: ${esc(q.source || '')}</p></div>`;
+    return `<div class="explain"><div class="ex-grid">${blocks.join('')}</div>${ex.note ? `<p class="ex-note"><b>Note:</b> ${ex.note}</p>` : ''}<p class="ex-src">Based on: ${esc(q.source || '')}</p></div>`;
   }
 
   /* ================================================================ HOME */
   function renderHome() {
-    setMode('play'); setNav('home'); updateChip();
-    const P = S.get(); const L = S.level(); const streak = S.dayStreak();
+    setMode('play'); setNav('home');
+    const P = S.get();
     const acc = P.answered ? Math.round((P.correct / P.answered) * 100) : 0;
-    const weak = weakestTopics(3);
+    const weak = weakestTopics(4);
     const lastExam = P.exams[P.exams.length - 1];
     const active = S.loadExam();
+    const ref = [
+      ['1 kg', '2.2 lb'], ['1 lb', '16 oz'], ['1 in', '2.54 cm'], ['1 m', '39.4 in'],
+      ['1 oz', '30 mL'], ['1 tbsp', '15 mL'], ['1 tsp', '5 mL'], ['1 cup', '240 mL'], ['1 mL', '15 gtt'],
+    ];
     $app.innerHTML = `
-      <section class="hero">
-        <div class="hero-text">
-          <p class="eyebrow">HOSA Medical Math · ILC 2026–2027</p>
-          <h1>Ready for your next <span class="hl">dose</span> of math?</h1>
-          <p class="lede">Practice built from the medical math chapters of Simmers DHO, Craig <i>Clinical Calculations Made Easy</i>, and Rewald <i>Pharmacy Calculations</i>, with timed 50-question mock exams that follow the official HOSA test plan.</p>
-          <div class="hero-actions">
-            <button class="btn btn-primary btn-lg" data-act="quick">⚡ Quick 10 (mixed)</button>
-            <a class="btn btn-ghost btn-lg" href="#/exam">${active ? '⏳ Resume mock exam' : '📋 Take a mock exam'}</a>
+      <section class="intro">
+        <div>
+          <h1>Practice for HOSA Medical Math</h1>
+          <p class="lede">Questions are written from the math chapters of Simmers, Craig and Rewald, the three books HOSA lists. Numbers change every time, and each answer shows the work two ways. The mock exam matches Round One: 50 questions in 90 minutes.</p>
+          <div class="intro-actions">
+            <button class="btn btn-primary btn-lg" data-act="quick">Start 10 mixed questions</button>
+            <a class="btn btn-ghost btn-lg" href="#/exam">${active ? 'Resume your mock exam' : 'Take a mock exam'}</a>
           </div>
         </div>
-        <div class="hero-card">
-          <div class="ring" style="--p:${L.pct}"><div class="ring-in"><b>Lv ${L.lvl}</b><small>${L.xp - L.base}/${L.next - L.base} XP</small></div></div>
-          <div class="hero-stats">
-            <div><b>${streak}</b><span>day streak ${streak ? '🔥' : ''}</span></div>
-            <div><b>${P.correct.toLocaleString()}</b><span>correct</span></div>
-            <div><b>${acc}%</b><span>accuracy</span></div>
-            <div><b>${P.bestStreak}</b><span>best run</span></div>
-          </div>
-        </div>
+        <aside class="numbers">
+          <h2>So far</h2>
+          ${P.answered ? `<dl>
+            <dt>${P.answered.toLocaleString()}</dt><dd>questions answered</dd>
+            <dt>${acc}%</dt><dd>correct</dd>
+            <dt>${lastExam ? `${lastExam.score}/${lastExam.total}` : '0'}</dt><dd>${lastExam ? 'last mock exam' : 'mock exams taken'}</dd>
+          </dl>` : `<p>Nothing yet. Your answers are saved on this device, and your weakest topics show up below once you've practiced.</p>`}
+        </aside>
       </section>
-      <section class="tiles">
-        <a class="tile tile-sky" href="#/practice"><span class="tile-ico">🎯</span><h3>Practice by topic</h3><p>20 topics with instant feedback, worked solutions both ways, XP, and badges.</p></a>
-        <a class="tile tile-coral" href="#/exam"><span class="tile-ico">📋</span><h3>Mock exam</h3><p>50 questions · 90 minutes · test-plan mix · on-screen calculator.${lastExam ? `<br><b>Last: ${lastExam.score}/${lastExam.total}</b>` : ''}</p></a>
-        <a class="tile tile-mint" href="#/progress"><span class="tile-ico">📈</span><h3>Progress</h3><p>Mastery medals, weak spots, exam history, and ${Object.keys(P.badges).length}/${MM.BADGES.length} badges earned.</p></a>
-      </section>
-      ${weak.length ? `<section class="panel"><h2>Work on these next</h2><div class="weak-row">${weak.map((w) => `<button class="weak" data-act="topic" data-id="${w.t.id}"><span>${w.t.icon}</span><b>${esc(w.t.name)}</b><small>${w.acc === null ? 'Not started yet' : Math.round(w.acc * 100) + '% recent accuracy'}</small></button>`).join('')}</div></section>` : ''}
-      <section class="panel rules">
-        <h2>Test-day rules to remember</h2>
-        <ul>
-          <li><b>Round only the final answer.</b> Unless a question says otherwise, round to the nearest whole number.</li>
-          <li><b>Pediatric doses always round DOWN</b> to avoid an overdose.</li>
-          <li>Use a <b>leading zero</b> (0.5 mL) and <b>never a trailing zero</b> (5 mg, not 5.0 mg).</li>
-          <li>HOSA reference values: 1 kg = 2.2 lb · 1 in = 2.54 cm · 1 oz = 30 mL · 1 tsp = 5 mL · 1 tbsp = 15 mL · 1 cup = 240 mL · 1 mL = 15 gtts. You must memorize these; no reference sheet is allowed during the test.</li>
-        </ul>
-      </section>`;
+      <div class="home-cols">
+        <section>
+          <h2>${P.answered ? 'Work on these next' : 'Good places to start'}</h2>
+          <p class="section-note">${P.answered ? 'Your lowest accuracy over the last 20 answers, plus topics you haven\'t tried.' : 'Four topics picked at random. Every topic has 10-question sets.'}</p>
+          <ul class="row-list">${weak.map((w) => `<li><button class="row-btn" data-act="topic" data-id="${w.t.id}"><span>${esc(w.t.name)}</span><small>${w.acc === null ? 'not started' : Math.round(w.acc * 100) + '% recently'}</small></button></li>`).join('')}</ul>
+        </section>
+        <section>
+          <h2>Memorize before the test</h2>
+          <p class="section-note">These are the values on HOSA's reference sheet. You can't bring the sheet in.</p>
+          <table class="ref"><tbody>
+            ${ref.map(([a, b]) => `<tr><td>${a}</td><td class="num">${b}</td></tr>`).join('')}
+            <tr class="ref-head"><td colspan="2">Rounding and zeros</td></tr>
+            <tr class="rule"><td colspan="2">Round only the final answer, to a whole number unless the question says otherwise.</td></tr>
+            <tr class="rule"><td colspan="2">Pediatric doses always round down.</td></tr>
+            <tr class="rule"><td colspan="2">Write 0.5 mL, never .5 mL. Write 5 mg, never 5.0 mg.</td></tr>
+          </tbody></table>
+        </section>
+      </div>`;
   }
   function weakestTopics(n) {
     const list = MM.TOPICS.map((t) => ({ t, acc: S.accuracy(t.id), att: (S.get().topics[t.id] || {}).attempts || 0 }));
@@ -99,33 +99,30 @@
 
   /* ================================================================ PRACTICE: topic grid */
   function renderPracticeHome() {
-    setMode('play'); setNav('practice'); updateChip();
+    setMode('play'); setNav('practice');
     const cats = Object.entries(MM.CATEGORIES);
     $app.innerHTML = `
-      <section class="page-head"><h1>Practice by topic</h1><p>Pick a topic for a set of 10 multiple-choice questions. Every answer comes with a worked solution.</p>
-        <div class="head-actions"><button class="btn btn-primary" data-act="quick">⚡ Mixed set (all topics)</button><button class="btn btn-ghost" data-act="weakset">🎯 Weak-spot set</button></div></section>
+      <section class="page-head"><h1>Practice</h1><p>Each set is 10 multiple-choice questions from one topic. After you answer, you see the worked solution and the book section it came from.</p>
+        <div class="head-actions"><button class="btn btn-primary" data-act="quick">Mixed set from every topic</button><button class="btn btn-ghost" data-act="weakset">Set from my weakest topics</button></div></section>
       ${cats.map(([key, c]) => {
         const topics = MM.TOPICS.filter((t) => t.category === key);
-        return `<section class="cat cat-${c.color}"><div class="cat-head"><h2>${c.name}</h2><span class="cat-w">${c.weight}% of the test</span></div>
-          <div class="topic-grid">${topics.map(topicCard).join('')}</div></section>`;
+        return `<section class="cat"><div class="cat-head"><h2>${c.name}</h2><span class="cat-w">${c.weight}% of the test, ${c.examCount} questions</span></div>
+          <ul class="topic-list">${topics.map(topicRow).join('')}</ul></section>`;
       }).join('')}`;
   }
-  function topicCard(t) {
+  function topicRow(t) {
     const m = S.mastery(t.id); const acc = S.accuracy(t.id); const st = S.get().topics[t.id];
-    return `<button class="topic-card" data-act="topic" data-id="${t.id}">
-      <span class="tc-ico">${t.icon}</span>
-      <span class="medal medal-${m.tier}" title="${m.label}">${{ gold: '🥇', silver: '🥈', bronze: '🥉' }[m.tier] || ''}</span>
-      <b class="tc-name">${esc(t.name)}${t.practiceOnly ? ' <i class="tag">practice only</i>' : ''}</b>
-      <small class="tc-src">${esc(t.sources)}</small>
-      <span class="tc-bar"><span style="width:${acc === null ? 0 : Math.round(acc * 100)}%"></span></span>
-      <small class="tc-stat">${st ? `${st.attempts} answered · ${Math.round((acc || 0) * 100)}% recent` : 'New'}</small>
-    </button>`;
+    return `<li><button class="topic-row" data-act="topic" data-id="${t.id}">
+      <span><span class="tr-name">${esc(t.name)}${t.practiceOnly ? '<i class="tag">practice only</i>' : ''}</span><span class="tr-src">${esc(t.sources)}</span></span>
+      <span class="bar" title="Accuracy over your last 20 answers"><span style="width:${acc === null ? 0 : Math.round(acc * 100)}%"></span></span>
+      <span class="tr-stat">${st ? `${Math.round((acc || 0) * 100)}% of last ${st.recent.length}<br><span class="status status-${m.tier}">${m.label}</span>` : 'Not started'}</span>
+    </button></li>`;
   }
 
   /* ================================================================ PRACTICE: session */
   let sess = null;
   function startSession(topicIds, label, count = 10) {
-    sess = { topicIds, label, count, i: 0, streak: 0, right: 0, xp: 0, badges: [], q: null, answered: false, caseObj: null, casePart: 0, log: [] };
+    sess = { topicIds, label, count, i: 0, right: 0, q: null, answered: false, caseObj: null, casePart: 0, log: [] };
     nextQuestion();
   }
   function nextQuestion() {
@@ -151,43 +148,38 @@
       <section class="session">
         <div class="sess-top">
           <a class="link-back" href="#/practice">← Topics</a>
-          <div class="sess-title">${t.icon} ${esc(sess.label)}</div>
-          <div class="sess-meta"><span class="streak ${sess.streak >= 3 ? 'hot' : ''}">🔥 ${sess.streak}</span><span class="xp-gain">+${sess.xp} XP</span></div>
+          <div class="sess-title">${esc(sess.label)}</div>
+          <div class="sess-count"><span id="sessRight">${sess.right}</span> right of ${sess.log.length}</div>
         </div>
         <div class="progress-dots">${Array.from({ length: total }, (_, k) => `<span class="${k < sess.log.length ? (sess.log[k] ? 'ok' : 'no') : k === sess.i ? 'cur' : ''}"></span>`).join('')}</div>
-        ${sess.caseObj ? `<div class="case-box"><div class="case-title">🩺 Case study: ${esc(sess.caseObj.title)} <small>part ${sess.casePart + 1} of ${sess.caseObj.parts.length}</small></div><div class="case-body">${sess.caseObj.scenario}</div></div>` : ''}
+        ${sess.caseObj ? `<div class="case-box"><div class="case-title">Case study:${esc(sess.caseObj.title)} <small>part ${sess.casePart + 1} of ${sess.caseObj.parts.length}</small></div><div class="case-body">${sess.caseObj.scenario}</div></div>` : ''}
         <div class="q-card">
-          <div class="q-num">Question ${sess.i + 1}${t.id !== 'cases' ? ` · <span class="q-topic">${esc(t.name)}</span>` : ''}</div>
+          <div class="q-num">Question ${sess.i + 1} of ${total}${t.id !== 'cases' ? ` · <span class="q-topic">${esc(t.name)}</span>` : ''}</div>
           <div class="q-stem">${q.stem}</div>
           <div class="choices">${q.choices.map((c, k) => `<button class="choice" data-act="pick" data-k="${k}"><span class="letter">${LETTERS[k]}</span><span class="ctext">${esc(c)}</span></button>`).join('')}</div>
           <div id="feedback"></div>
         </div>
-        <div class="sess-tools"><button class="btn btn-ghost btn-sm" data-act="calc">🧮 Calculator</button></div>
+        <div class="sess-tools"><button class="btn btn-ghost btn-sm" data-act="calc">Calculator</button></div>
       </section>`;
   }
   function pickPractice(k) {
     if (sess.answered) return;
     sess.answered = true;
     const q = sess.q; const ok = k === q.answer;
-    sess.streak = ok ? sess.streak + 1 : 0;
     if (ok) sess.right++;
     sess.log.push(ok);
-    const r = S.record(q.topic, ok, sess.streak);
-    sess.xp += r.xp; badgeToasts(r.newBadges); sess.badges.push(...r.newBadges);
+    S.record(q.topic, ok);
     document.querySelectorAll('.choice').forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add('correct'); else if (i === k) b.classList.add('wrong'); });
-    const cheers = ['Nice work!', 'Nailed it!', 'Exactly right!', 'Spot on!', 'Textbook!', 'Great calculating!'];
     const isLast = sess.i + 1 >= sess.count && !(sess.caseObj && sess.casePart + 1 < sess.caseObj.parts.length);
     $('#feedback').innerHTML = `
       <div class="fb ${ok ? 'fb-ok' : 'fb-no'}">
-        <div class="fb-head">${ok ? `🎉 ${MM.pick(cheers)} <span class="fb-xp">+${r.xp} XP</span>${sess.streak >= 3 ? ` <span class="fb-streak">🔥 ${sess.streak} in a row</span>` : ''}` : `Not quite. The answer is <b>${LETTERS[q.answer]}: ${esc(q.choices[q.answer])}</b>`}</div>
+        <div class="fb-head">${ok ? 'Correct.' : `Not this one. The answer is <b>${LETTERS[q.answer]}: ${esc(q.choices[q.answer])}</b>`}</div>
         ${explainHTML(q)}
-        <div class="fb-actions"><button class="btn btn-primary" data-act="next">${isLast ? 'See results →' : 'Next question →'}</button></div>
+        <div class="fb-actions"><button class="btn btn-primary" data-act="next">${isLast ? 'See how the set went' : 'Next question'}</button></div>
       </div>`;
-    updateChip();
-    const meta = $('.sess-meta'); if (meta) meta.innerHTML = `<span class="streak ${sess.streak >= 3 ? 'hot' : ''}">🔥 ${sess.streak}</span><span class="xp-gain">+${sess.xp} XP</span>`;
+    const cnt = $('.sess-count'); if (cnt) cnt.innerHTML = `${sess.right} right of ${sess.log.length}`;
     const dot = document.querySelectorAll('.progress-dots span')[sess.i]; if (dot) dot.className = ok ? 'ok' : 'no';
     $('#feedback [data-act=next]').focus({ preventScroll: true });
-    if (ok) burst();
   }
   function nextPractice() {
     sess.i++;
@@ -195,31 +187,24 @@
     nextQuestion();
   }
   function renderSessionEnd() {
-    setMode('play'); updateChip();
-    const pct = Math.round((sess.right / sess.log.length) * 100);
-    const msg = pct === 100 ? 'Perfect set! 🏆' : pct >= 80 ? 'Excellent work! 🌟' : pct >= 60 ? 'Solid progress! 💪' : 'Keep going — every miss is a lesson. 📚';
+    setMode('play');
+    const n = sess.log.length; const missed = n - sess.right;
+    const pct = Math.round((sess.right / n) * 100);
+    const note = missed === 0
+      ? 'You got every question in this set.'
+      : `You missed ${missed}. ${missed === 1 ? 'It counts' : 'They count'} toward your weak spots, so ${missed === 1 ? 'that topic' : 'those topics'} will come up in "Work on these next" on the home page.`;
     const ids = sess.topicIds;
     $app.innerHTML = `
-      <section class="end-card">
-        <div class="end-score" style="--p:${pct / 100}"><div><b>${sess.right}/${sess.log.length}</b><small>${pct}%</small></div></div>
-        <h1>${msg}</h1>
-        <p class="end-xp">+${sess.xp} XP earned${sess.badges.length ? ` · ${sess.badges.length} new badge${sess.badges.length > 1 ? 's' : ''}` : ''}</p>
-        ${sess.badges.length ? `<div class="badge-row">${sess.badges.map((b) => `<div class="badge got"><span>${b.icon}</span><b>${b.name}</b></div>`).join('')}</div>` : ''}
+      <section class="end">
+        <h1 class="end-score">${sess.right}<span> of ${n} right (${pct}%)</span></h1>
+        <p>${esc(sess.label)}. ${note}</p>
         <div class="end-actions">
-          <button class="btn btn-primary btn-lg" data-act="again">↻ Another set</button>
-          <a class="btn btn-ghost btn-lg" href="#/practice">Choose topic</a>
-          <a class="btn btn-ghost btn-lg" href="#/progress">View progress</a>
+          <button class="btn btn-primary btn-lg" data-act="again">Another set like this</button>
+          <a class="btn btn-ghost btn-lg" href="#/practice">Pick a topic</a>
+          <a class="btn btn-ghost btn-lg" href="#/progress">Progress</a>
         </div>
       </section>`;
     sess.again = () => startSession(ids, sess.label, 10);
-  }
-  function burst() {
-    const card = $('.q-card'); if (!card) return;
-    for (let i = 0; i < 14; i++) {
-      const s = document.createElement('span'); s.className = 'confetti';
-      s.style.left = 50 + (Math.random() * 40 - 20) + '%'; s.style.setProperty('--dx', (Math.random() * 300 - 150) + 'px'); s.style.setProperty('--dy', (-80 - Math.random() * 160) + 'px'); s.style.setProperty('--h', Math.floor(Math.random() * 360));
-      card.appendChild(s); setTimeout(() => s.remove(), 900);
-    }
   }
 
   /* ================================================================ MOCK EXAM (clean) */
@@ -247,8 +232,8 @@
     const cats = Object.values(MM.CATEGORIES);
     $app.innerHTML = `
       <section class="exam-intro">
-        <h1>Medical Math — Mock Exam</h1>
-        <p class="muted">Set up like Round One at ILC: 50 multiple-choice questions, 90 minutes, basic calculator provided.</p>
+        <h1>Mock exam</h1>
+        <p class="muted">Set up like Round One at ILC: 50 multiple-choice questions in 90 minutes, with a basic calculator.</p>
         <table class="plan"><thead><tr><th>Test plan area</th><th>Weight</th><th>Questions</th></tr></thead>
           <tbody>${cats.map((c) => `<tr><td>${c.name}</td><td>${c.weight}%</td><td>${c.examCount}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>100%</td><td>50</td></tr></tbody></table>
         <ul class="exam-rules">
@@ -282,12 +267,12 @@
       <section class="exam">
         <div class="exam-bar">
           <div class="exam-title">Medical Math · Round One</div>
-          <div class="exam-clock" title="Time remaining">⏱ <span id="examClock">${clock(remaining())}</span></div>
+          <div class="exam-clock" title="Time remaining"><small>Time left</small><span id="examClock">${clock(remaining())}</span></div>
           <div class="exam-bar-r"><button class="btn-exam sm" data-act="calc">Calculator</button><button class="btn-exam sm primary" data-act="submit">Submit</button></div>
         </div>
         <div class="exam-body">
           <div class="exam-main">
-            <div class="exam-qhead"><span>Question ${i + 1} of ${exam.questions.length}</span><button class="flag ${exam.flags[i] ? 'on' : ''}" data-act="flag">⚑ ${exam.flags[i] ? 'Flagged' : 'Flag for review'}</button></div>
+            <div class="exam-qhead"><span>Question ${i + 1} of ${exam.questions.length}</span><button class="flag ${exam.flags[i] ? 'on' : ''}" data-act="flag">${exam.flags[i] ? 'Flagged' : 'Flag for review'}</button></div>
             <div class="exam-stem">${q.stem}</div>
             <div class="exam-choices">${q.choices.map((c, k) => `<label class="echoice ${exam.answers[i] === k ? 'sel' : ''}"><input type="radio" name="ans" value="${k}" ${exam.answers[i] === k ? 'checked' : ''} data-act="eanswer" data-k="${k}"><span class="eletter">${LETTERS[k]}</span><span>${esc(c)}</span></label>`).join('')}</div>
             <div class="exam-nav"><button class="btn-exam" data-act="prev" ${i === 0 ? 'disabled' : ''}>← Previous</button><span class="muted">${answered} of ${exam.questions.length} answered</span><button class="btn-exam" data-act="nextq" ${i === exam.questions.length - 1 ? 'disabled' : ''}>Next →</button></div>
@@ -310,15 +295,14 @@
     exam.questions.forEach((q, k) => {
       const ok = exam.answers[k] === q.answer; if (ok) score++;
       byCat[q.category] = byCat[q.category] || { right: 0, total: 0 }; byCat[q.category].total++; if (ok) byCat[q.category].right++;
-      S.record(q.topic, ok, 0, { noXp: true });
+      S.record(q.topic, ok);
     });
     const result = { date: Date.now(), score, total: exam.questions.length, seconds: used, byCat, auto: !!auto };
-    const nb = S.recordExam(result);
+    S.recordExam(result);
     exam.result = result;
     S.clearExam();
     renderExamResults();
-    if (auto) toast('⏰ Time is up — your exam was submitted automatically.');
-    badgeToasts(nb); updateChip();
+    if (auto) toast('Time ran out, so your exam was submitted.');
   }
   let reviewFilter = 'wrong';
   function renderExamResults() {
@@ -340,7 +324,7 @@
         <div class="review-head"><h2>Review</h2><div class="seg">${['wrong', 'flagged', 'all'].map((f) => `<button class="${reviewFilter === f ? 'on' : ''}" data-act="rfilter" data-f="${f}">${{ wrong: 'Missed', flagged: 'Flagged', all: 'All' }[f]}</button>`).join('')}</div></div>
         ${shown.length ? shown.map((x) => `
           <article class="rev ${x.ok ? 'rev-ok' : 'rev-no'}">
-            <div class="rev-h"><b>Q${x.k + 1}</b> ${x.ok ? '✓ Correct' : x.a === null ? '— Blank' : '✗ Incorrect'} <span class="muted">· ${esc(MM.TOPIC[x.q.topic].name)}</span>${x.fl ? ' <span class="flag on sm">⚑</span>' : ''}</div>
+            <div class="rev-h"><b>Q${x.k + 1}</b> ${x.ok ? 'Correct' : x.a === null ? 'Left blank' : 'Incorrect'} <span class="muted">· ${esc(MM.TOPIC[x.q.topic].name)}</span>${x.fl ? ' <span class="flag on sm">flagged</span>' : ''}</div>
             <div class="exam-stem">${x.q.stem}</div>
             <ul class="rev-choices">${x.q.choices.map((c, k) => `<li class="${k === x.q.answer ? 'right' : ''} ${k === x.a && !x.ok ? 'mine' : ''}"><span class="eletter">${LETTERS[k]}</span>${esc(c)}${k === x.a ? ' <small>(your answer)</small>' : ''}</li>`).join('')}</ul>
             <details ${x.ok ? '' : 'open'}><summary>Worked solution</summary>${explainHTML(x.q)}</details>
@@ -349,32 +333,30 @@
       </section>`;
   }
 
-  /* ================================================================ PROGRESS (playful) */
+  /* ================================================================ PROGRESS */
   function renderProgress() {
-    setMode('play'); setNav('progress'); updateChip();
-    const P = S.get(); const L = S.level();
+    setMode('play'); setNav('progress');
+    const P = S.get();
     const cats = Object.entries(MM.CATEGORIES);
     const catAcc = cats.map(([k, c]) => {
       let a = 0, r = 0; MM.TOPICS.filter((t) => t.category === k).forEach((t) => { const x = P.topics[t.id]; if (x) { a += x.attempts; r += x.correct; } });
       return { k, c, acc: a ? r / a : null, a };
     });
     $app.innerHTML = `
-      <section class="page-head"><h1>Your progress</h1><p>Saved in this browser only.</p></section>
-      <section class="stat-row">
-        <div class="stat"><span class="stat-ico">⭐</span><b>Level ${L.lvl}</b><small>${L.xp.toLocaleString()} XP total</small><span class="bar"><span style="width:${Math.round(L.pct * 100)}%"></span></span></div>
-        <div class="stat"><span class="stat-ico">🔥</span><b>${S.dayStreak()} day${S.dayStreak() === 1 ? '' : 's'}</b><small>practice streak</small></div>
-        <div class="stat"><span class="stat-ico">✅</span><b>${P.correct.toLocaleString()} / ${P.answered.toLocaleString()}</b><small>correct answers</small></div>
-        <div class="stat"><span class="stat-ico">📋</span><b>${P.exams.length}</b><small>mock exams · best ${P.exams.length ? Math.max(...P.exams.map((e) => e.score)) + '/50' : '—'}</small></div>
+      <section class="page-head"><h1>Progress</h1><p>Saved on this device only. Accuracy uses your last 20 answers in each topic, so old mistakes drop off as you improve.</p></section>
+      <section class="summary">
+        <div><b>${P.answered.toLocaleString()}</b><small>questions answered</small></div>
+        <div><b>${P.answered ? Math.round((P.correct / P.answered) * 100) + '%' : 'None'}</b><small>correct overall</small></div>
+        <div><b>${P.exams.length ? Math.max(...P.exams.map((e) => e.score)) + '/50' : 'None'}</b><small>best mock exam (${P.exams.length} taken)</small></div>
       </section>
-      <section class="panel"><h2>Mock exam history</h2>${examChart(P.exams)}</section>
-      <section class="panel"><h2>By test-plan area</h2><div class="cat-bars">${catAcc.map((x) => `<div class="cbar cat-${x.c.color}"><div class="cbar-h"><b>${x.c.name}</b><span>${x.acc === null ? 'no data' : Math.round(x.acc * 100) + '%'} · ${x.c.weight}% of test</span></div><span class="bar"><span style="width:${x.acc === null ? 0 : Math.round(x.acc * 100)}%"></span></span></div>`).join('')}</div></section>
-      <section class="panel"><h2>Topic mastery</h2><p class="muted small">🥉 Bronze: 10+ answered at 60%+ recent accuracy · 🥈 Silver: 20+ at 75%+ · 🥇 Gold: 30+ at 90%+ (recent accuracy = your last 20 answers)</p>
-        <div class="mastery">${MM.TOPICS.map((t) => { const m = S.mastery(t.id); const acc = S.accuracy(t.id); const st = P.topics[t.id]; return `<button class="mrow" data-act="topic" data-id="${t.id}"><span class="mi">${t.icon}</span><span class="mn">${esc(t.name)}</span><span class="bar"><span style="width:${acc === null ? 0 : Math.round(acc * 100)}%"></span></span><span class="mp">${acc === null ? '—' : Math.round(acc * 100) + '%'}</span><span class="medal-lg medal-${m.tier}">${{ gold: '🥇', silver: '🥈', bronze: '🥉' }[m.tier] || (st ? '•' : '')}</span></button>`; }).join('')}</div></section>
-      <section class="panel"><h2>Badges <small class="muted">${Object.keys(P.badges).length}/${MM.BADGES.length}</small></h2><div class="badge-grid">${MM.BADGES.map((b) => `<div class="badge ${P.badges[b.id] ? 'got' : ''}" title="${esc(b.desc)}"><span>${b.icon}</span><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></section>
-      <section class="panel danger"><button class="btn btn-ghost btn-sm" data-act="reset">Reset all progress</button></section>`;
+      <section class="panel"><h2>Mock exam scores</h2><p class="section-note">The dashed line is 80%.</p>${examChart(P.exams)}</section>
+      <section class="panel"><h2>By test-plan area</h2><div class="cat-bars">${catAcc.map((x) => `<div class="cbar"><div class="cbar-h"><b>${x.c.name}</b><span>${x.acc === null ? 'not started' : Math.round(x.acc * 100) + '% correct'}, ${x.c.weight}% of the test</span></div><span class="bar"><span style="width:${x.acc === null ? 0 : Math.round(x.acc * 100)}%"></span></span></div>`).join('')}</div></section>
+      <section class="panel"><h2>Topics</h2><p class="section-note">Getting there: 10+ answered at 60% or better. Solid: 20+ at 75%. Mastered: 30+ at 90%.</p>
+        <ul class="mastery">${MM.TOPICS.map((t) => { const m = S.mastery(t.id); const acc = S.accuracy(t.id); return `<li><button class="mrow" data-act="topic" data-id="${t.id}"><span class="mn">${esc(t.name)}</span><span class="bar"><span style="width:${acc === null ? 0 : Math.round(acc * 100)}%"></span></span><span class="mp">${acc === null ? '' : Math.round(acc * 100) + '%'}</span><span class="status status-${m.tier}">${m.label}</span></button></li>`; }).join('')}</ul></section>
+      <section class="panel danger"><button class="btn btn-ghost btn-sm" data-act="reset">Erase my progress</button></section>`;
   }
   function examChart(exams) {
-    if (!exams.length) return `<p class="muted">No mock exams yet. <a href="#/exam">Take your first one →</a></p>`;
+    if (!exams.length) return `<p class="muted">No mock exams yet. <a href="#/exam">Take one</a> and your scores will be charted here.</p>`;
     const data = exams.slice(-12); const W = 640, H = 200, pad = 32;
     const x = (i) => pad + (data.length === 1 ? (W - 2 * pad) / 2 : (i * (W - 2 * pad)) / (data.length - 1));
     const y = (v) => H - pad - (v / 100) * (H - 2 * pad);
@@ -382,7 +364,7 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mock exam scores over time">
       ${[0, 50, 80, 100].map((v) => `<line x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}" class="gl ${v === 80 ? 'goal' : ''}"/><text x="4" y="${y(v) + 4}" class="gt">${v}%</text>`).join('')}
       <polyline points="${pts.map((p) => p[0] + ',' + p[1]).join(' ')}" class="line"/>
-      ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="5" class="dot"><title>${new Date(p[3].date).toLocaleDateString()} — ${p[3].score}/${p[3].total} (${p[2]}%)</title></circle><text x="${p[0]}" y="${p[1] - 10}" class="pt">${p[2]}</text>`).join('')}
+      ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="5" class="dot"><title>${new Date(p[3].date).toLocaleDateString()}: ${p[3].score}/${p[3].total} (${p[2]}%)</title></circle><text x="${p[0]}" y="${p[1] - 10}" class="pt">${p[2]}</text>`).join('')}
     </svg>`;
   }
 
@@ -457,7 +439,7 @@
     else if (a === 'goto') { exam.current = Number(el.dataset.k); S.saveExam(exam); renderExamQ(); }
     else if (a === 'submit') submitExam(false);
     else if (a === 'rfilter') { reviewFilter = el.dataset.f; renderExamResults(); }
-    else if (a === 'reset') { if (confirm('Erase all XP, badges, topic history and exam scores in this browser? This cannot be undone.')) { S.reset(); renderProgress(); toast('Progress reset.'); } }
+    else if (a === 'reset') { if (confirm('Erase your topic history and exam scores on this device? This cannot be undone.')) { S.reset(); renderProgress(); toast('Progress erased.'); } }
   });
   $app.addEventListener('change', (ev) => {
     const el = ev.target.closest('[data-act=eanswer]'); if (!el) return;

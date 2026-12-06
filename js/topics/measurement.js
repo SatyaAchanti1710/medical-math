@@ -1,4 +1,4 @@
-/* Measurement & conversion — metric, household/apothecary, temperature, military time, intake & output */
+/* Measurement & conversion; metric, household/apothecary, temperature, military time, intake & output */
 (function (MM) {
   'use strict';
   const { int, pick, step, chance, fmt, fmtR, roundTo, numQ, textQ, explain, K } = MM;
@@ -50,7 +50,7 @@
     const [a, c, w] = pick(pairs);
     return textQ({ stem: `Which amount is equal to <b>${a}</b>?`, correct: c, wrongs: w, source: SRC_MET, noRound: true, explain: explain({ steps: ['Metric facts: 1 kg = 1,000 g; 1 g = 1,000 mg; 1 mg = 1,000 mcg; 1 L = 1,000 mL = 10 dL; 1 cc = 1 mL; 1 cm = 10 mm.', `${a} = <b>${c}</b>`] }) });
   }
-  MM.registerTopic({ id: 'metric', name: 'Metric Conversions', icon: '⚖️', category: 'measurement', sources: SRC_MET, gens: [metricConvert, metricConvert, metricConvert, metricMixed, metricEquiv] });
+  MM.registerTopic({ id: 'metric', name: 'Metric Conversions', category: 'measurement', sources: SRC_MET, gens: [metricConvert, metricConvert, metricConvert, metricMixed, metricEquiv] });
 
   /* ================= Household / apothecary / lb-kg ================= */
   const SRC_HH = 'Simmers 13:5 · Craig Ch 2–3 · Rewald Ch 5';
@@ -66,7 +66,7 @@
     const totalLb = lb + oz / 16;
     const v = totalLb / K.LB_PER_KG;
     return numQ({ stem: `A newborn weighs <b>${lb} lb ${oz} oz</b>. What is the weight in kilograms?`, correct: v, places: 2, unit: 'kg', wrongs: [(lb + oz / 10) / K.LB_PER_KG, lb / K.LB_PER_KG, totalLb * K.LB_PER_KG, (lb + oz / 100) / K.LB_PER_KG], source: 'Simmers 13:5 · Rewald Ch 5',
-      explain: explain({ steps: [`Change ounces to pounds: ${oz} oz ÷ 16 oz/lb = ${fmt(oz / 16, 4)} lb → total ${fmt(totalLb, 4)} lb.`, `Then ÷ 2.2: ${fmt(totalLb, 4)} ÷ 2.2 = ${fmt(v, 4)} kg → <b>${fmtR(v, 2)} kg</b>`], da: { factors: [`${fmt(totalLb, 4)} lb`, ['1 kg', '2.2 lb']], result: `${fmtR(v, 2)} kg` }, note: '1 lb = 16 oz — not 10 oz. “7 lb 8 oz” is 7.5 lb, not 7.8 lb.' }) });
+      explain: explain({ steps: [`Change ounces to pounds: ${oz} oz ÷ 16 oz/lb = ${fmt(oz / 16, 4)} lb → total ${fmt(totalLb, 4)} lb.`, `Then ÷ 2.2: ${fmt(totalLb, 4)} ÷ 2.2 = ${fmt(v, 4)} kg → <b>${fmtR(v, 2)} kg</b>`], da: { factors: [`${fmt(totalLb, 4)} lb`, ['1 kg', '2.2 lb']], result: `${fmtR(v, 2)} kg` }, note: '1 lb = 16 oz, not 10 oz. “7 lb 8 oz” is 7.5 lb, not 7.8 lb.' }) });
   }
   function kgToLb() {
     const kg = chance(0.5) ? int(3, 120) : int(30, 1200) / 10;
@@ -140,7 +140,7 @@
     const v = kg * 2.2 * 16;
     return numQ({ stem: `Convert <b>${fmt(kg)} kg</b> to ounces.`, correct: v, places: 1, unit: 'oz', wrongs: [kg * 2.2, (kg / 2.2) * 16, kg * 16], source: 'Simmers 13:5', explain: explain({ da: { factors: [`${fmt(kg)} kg`, ['2.2 lb', '1 kg'], ['16 oz', '1 lb']], result: `${fmtR(v, 1)} oz` }, rp: [`1 kg : 2.2 lb → ${fmt(kg)} kg = ${fmt(kg * 2.2, 3)} lb`, `1 lb : 16 oz → ${fmt(kg * 2.2, 3)} lb = <b>${fmtR(v, 1)} oz</b>`], note: 'Two-step conversion: kg → lb → oz.' }) });
   }
-  MM.registerTopic({ id: 'household', name: 'Household, Apothecary & lb ↔ kg', icon: '🥄', category: 'measurement', sources: SRC_HH, gens: [lbToKg, lbToKg, lbOzToKg, kgToLb, household, household, household, householdChain, length, length, grains, pints, kgToOz] });
+  MM.registerTopic({ id: 'household', name: 'Household, Apothecary & lb ↔ kg', category: 'measurement', sources: SRC_HH, gens: [lbToKg, lbToKg, lbOzToKg, kgToLb, household, household, household, householdChain, length, length, grains, pints, kgToOz] });
 
   /* ================= Temperature ================= */
   const SRC_T = 'Simmers 13:6 · Craig Ch 2 · Rewald Ch 6';
@@ -160,11 +160,11 @@
     const F = pick([34, 38, 42, 46, 50, 55, 30, 40]);
     const C = ((F - 32) * 5) / 9;
     const ok = C >= 2 && C <= 8;
-    const correct = ok ? `Yes — ${fmtR(C, 1)} °C is within 2–8 °C` : C > 8 ? `No — ${fmtR(C, 1)} °C is too warm` : `No — ${fmtR(C, 1)} °C is too cold`;
-    const wrongs = [`Yes — ${fmtR(C, 1)} °C is within 2–8 °C`, `No — ${fmtR(C, 1)} °C is too warm`, `No — ${fmtR(C, 1)} °C is too cold`, `Yes — ${F} °F is within 2–8 °C`, `No — ${fmtR((F * 9) / 5 + 32, 1)} °C is too warm`];
+    const correct = ok ? `Yes, ${fmtR(C, 1)} °C is within 2–8 °C` : C > 8 ? `No, ${fmtR(C, 1)} °C is too warm` : `No, ${fmtR(C, 1)} °C is too cold`;
+    const wrongs = [`Yes, ${fmtR(C, 1)} °C is within 2–8 °C`, `No, ${fmtR(C, 1)} °C is too warm`, `No, ${fmtR(C, 1)} °C is too cold`, `Yes, ${F} °F is within 2–8 °C`, `No, ${fmtR((F * 9) / 5 + 32, 1)} °C is too warm`];
     return textQ({ stem: `Insulin must be refrigerated at 2–8 °C. The refrigerator thermometer reads <b>${F} °F</b>. Is the insulin stored correctly?`, correct, wrongs: wrongs.filter((w) => w !== correct), source: 'Rewald Ch 6', noRound: true, explain: explain({ steps: [`Convert: (${F} − 32) × 5/9 = ${fmtR(C, 1)} °C.`, `Compare with 2–8 °C: <b>${correct}</b>.`] }) });
   }
-  MM.registerTopic({ id: 'temp', name: 'Temperature °F ↔ °C', icon: '🌡️', category: 'measurement', sources: SRC_T, gens: [fToC, fToC, cToF, cToF, storage] });
+  MM.registerTopic({ id: 'temp', name: 'Temperature °F ↔ °C', category: 'measurement', sources: SRC_T, gens: [fToC, fToC, cToF, cToF, storage] });
 
   /* ================= Military time ================= */
   const SRC_MIL = 'Simmers 13:7 · Craig Ch 2 · Rewald Ch 6';
@@ -202,7 +202,7 @@
     const b = a + dur;
     const c = `${Math.floor(dur / 60)} hr ${dur % 60} min`;
     const w = (d) => `${Math.floor(d / 60)} hr ${d % 60} min`;
-    return textQ({ stem: `A surgery started at <b>${mil(a)}</b> and ended at <b>${mil(b)}</b> the same night/day. How long did it last?`, correct: c, wrongs: [w(dur + 60), w(Math.max(1, dur - 40)), w(dur + 40), w(Math.abs(Number(mil(b)) - Number(mil(a))))].filter((x) => x !== c), source: SRC_MIL, noRound: true, explain: explain({ steps: [`Count the hours and minutes from ${mil(a)} to ${mil(b)}${b >= 1440 ? ' (passing midnight, 2400/0000)' : ''}.`, `Elapsed time: <b>${c}</b>`, 'Tip: do not just subtract the 4-digit numbers — an hour has 60 minutes, not 100.'] }) });
+    return textQ({ stem: `A surgery started at <b>${mil(a)}</b> and ended at <b>${mil(b)}</b> the same night/day. How long did it last?`, correct: c, wrongs: [w(dur + 60), w(Math.max(1, dur - 40)), w(dur + 40), w(Math.abs(Number(mil(b)) - Number(mil(a))))].filter((x) => x !== c), source: SRC_MIL, noRound: true, explain: explain({ steps: [`Count the hours and minutes from ${mil(a)} to ${mil(b)}${b >= 1440 ? ' (passing midnight, 2400/0000)' : ''}.`, `Elapsed time: <b>${c}</b>`, 'Tip: do not just subtract the 4-digit numbers; an hour has 60 minutes, not 100.'] }) });
   }
   function endTime() {
     const vol = pick([250, 500, 1000, 100, 750]);
@@ -212,9 +212,9 @@
     const mins = Math.round(hours * 60);
     const c = mil(start + mins);
     if (c === '0000') return null;
-    return textQ({ stem: `An IV of ${vol} mL is started at <b>${mil(start)}</b> and runs at ${rate} mL/hr. At what time (24-hour clock) will it finish?`, correct: c, wrongs: [mil(start + Math.ceil(hours + 0.01) * 60), mil(start + Math.floor(hours) * 60 + Math.round((hours % 1) * 100)), mil(start + mins + 60), mil(start + mins - 30), mil(start + mins + 720), mil(start + mins + 120), mil(start + mins - 60)].filter((w) => w !== c && w !== '0000'), source: 'Craig Ch 4–5 · Rewald Ch 13', noRound: true, explain: explain({ steps: [`Time = volume ÷ rate = ${vol} ÷ ${rate} = ${fmt(hours, 4)} hr.`, `${fmt(Math.floor(hours))} hr + ${fmt((hours % 1) * 60, 2)} min (the decimal part × 60).`, `${mil(start)} + ${Math.floor(mins / 60)} hr ${mins % 60} min = <b>${c}</b>`], note: 'Convert the decimal part of an hour to minutes by × 60 — 2.5 hr is 2 hr 30 min, not 2 hr 50 min.' }) });
+    return textQ({ stem: `An IV of ${vol} mL is started at <b>${mil(start)}</b> and runs at ${rate} mL/hr. At what time (24-hour clock) will it finish?`, correct: c, wrongs: [mil(start + Math.ceil(hours + 0.01) * 60), mil(start + Math.floor(hours) * 60 + Math.round((hours % 1) * 100)), mil(start + mins + 60), mil(start + mins - 30), mil(start + mins + 720), mil(start + mins + 120), mil(start + mins - 60)].filter((w) => w !== c && w !== '0000'), source: 'Craig Ch 4–5 · Rewald Ch 13', noRound: true, explain: explain({ steps: [`Time = volume ÷ rate = ${vol} ÷ ${rate} = ${fmt(hours, 4)} hr.`, `${fmt(Math.floor(hours))} hr + ${fmt((hours % 1) * 60, 2)} min (the decimal part × 60).`, `${mil(start)} + ${Math.floor(mins / 60)} hr ${mins % 60} min = <b>${c}</b>`], note: 'Convert the decimal part of an hour to minutes by × 60: 2.5 hr is 2 hr 30 min, not 2 hr 50 min.' }) });
   }
-  MM.registerTopic({ id: 'time', name: 'Military Time & Schedules', icon: '🕐', category: 'measurement', sources: SRC_MIL, gens: [stdToMil, stdToMil, milToStd, doseSchedule, elapsed, endTime] });
+  MM.registerTopic({ id: 'time', name: 'Military Time & Schedules', category: 'measurement', sources: SRC_MIL, gens: [stdToMil, stdToMil, milToStd, doseSchedule, elapsed, endTime] });
 
   /* ================= Intake & Output ================= */
   const CONT = [['large glass of water', 240], ['water glass of juice', 180], ['juice glass of juice', 120], ['coffee cup of coffee', 240], ['Styrofoam cup of tea', 180], ['large milk carton', 240], ['small milk carton', 120], ['Jell-O cup', 120], ['large bowl of soup', 200], ['small bowl of soup', 100], ['bowl of hot cereal', 100], ['dish of ice cream', 90], ['Popsicle', 80], ['can of soda', 355]];
@@ -246,5 +246,5 @@
     const v = (oz * 30) / 24;
     return numQ({ stem: `An infant is to receive ${oz} oz of Pedialyte evenly over 24 hours by pump. What is the rate in mL/hr?`, correct: v, places: 0, unit: 'mL/hr', wrongs: [oz / 24, (oz * 30) / 8, oz * 30], source: 'Craig Sec 3', explain: explain({ da: { factors: [[`${oz} oz`, '24 hr'], ['30 mL', '1 oz']], result: `${fmtR(v, 0)} mL/hr` }, rp: [`${oz} oz × 30 = ${oz * 30} mL`, `${oz * 30} mL : 24 hr = x : 1 hr → x = <b>${fmtR(v, 0)} mL/hr</b>`] }) });
   }
-  MM.registerTopic({ id: 'io', name: 'Intake & Output', icon: '🥤', category: 'measurement', sources: 'Craig Ch 2 · Craig Sec 2–3', gens: [tray, tray, balance, restriction] });
+  MM.registerTopic({ id: 'io', name: 'Intake & Output', category: 'measurement', sources: 'Craig Ch 2 · Craig Sec 2–3', gens: [tray, tray, balance, restriction] });
 })(window.MM);
